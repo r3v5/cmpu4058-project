@@ -18,13 +18,12 @@ flowchart LR
     end
 
     subgraph lbs["Docker network lbs · 172.28.0.0/16"]
-        nginx["nginx<br/>nginx:1.27-alpine<br/>port 80 (published)"]
+        nginx["nginx<br/>nginx:1.27-alpine + config<br/>+ collected static files<br/>port 80 (published)"]
         web["web<br/>gunicorn, 3 workers<br/>Django 5.2 + DRF<br/>port 8000 (internal)"]
         db[("db<br/>postgis/postgis:16-3.4<br/>port 5432 (internal)")]
         pgadmin["pgadmin<br/>dpage/pgadmin4:9<br/>port 5050 (published)"]
     end
 
-    static[["volume: static"]]
     pgdata[["volume: pgdata"]]
     pgadmindata[["volume: pgadmin_data"]]
 
@@ -32,8 +31,6 @@ flowchart LR
     browser -- "map tiles" --> osm
     browser -- "CSS / JS" --> cdn
     nginx -- "proxy_pass<br/>X-Forwarded-*" --> web
-    nginx -. "serves /static/ directly" .- static
-    web -- "collectstatic" --> static
     web -- "SQL (psycopg 3)<br/>GeoDjango ORM" --> db
     db --- pgdata
     browser -- "HTTP :5050" --> pgadmin
@@ -43,8 +40,8 @@ flowchart LR
 
 | Container | Image | Host port | Role |
 |---|---|---|---|
-| `nginx` | `nginx:1.27-alpine` | 80 | Reverse proxy. Serves `/static/` from the shared volume (cached 7 days, gzip), proxies everything else to gunicorn, sets security headers, hides its version. |
-| `web` | built from `Dockerfile` (python:3.12-slim + GDAL/GEOS/PROJ) | none (`expose 8000`) | Django app under gunicorn, running as the non-root user `app`. |
+| `nginx` | `Dockerfile` target `nginx` (nginx:1.27-alpine) | 80 | Reverse proxy. Serves `/static/` from files baked into its image (cached 7 days, gzip), proxies everything else to gunicorn, sets security headers, hides its version. |
+| `web` | `Dockerfile` target `web` (python:3.12-slim + GDAL/GEOS/PROJ) | none (`expose 8000`) | Django app under gunicorn, running as the non-root user `app`. |
 | `db` | `postgis/postgis:16-3.4` | none | PostgreSQL 16 with PostGIS 3.4. Healthcheck with `pg_isready`. |
 | `pgadmin` | `dpage/pgadmin4:9` | 5050 | Database admin UI. The server "AI Data Center Map DB" is pre-registered by `pgadmin/servers.json`. |
 
@@ -52,9 +49,24 @@ Start order: `db` becomes healthy, then `web` and `pgadmin` start, then
 `nginx`. Nginx has its own healthcheck that fetches the login page through
 the whole chain.
 
-Volumes keep data across restarts: `pgdata` (database), `pgadmin_data`
-(pgAdmin settings), `static` (files written by `collectstatic`, read by
-Nginx).
+Volumes keep data across restarts: `pgdata` (database) and `pgadmin_data`
+(pgAdmin settings).
+
+## Images
+
+One multi-stage `Dockerfile` builds both application images:
+
+- `web` runs `collectstatic` during the build, so the hashed file names in
+  `staticfiles.json` always match the code in the same image. The settings
+  need a secret key and database names to load; that build step gets
+  placeholder values that are not kept in the image.
+- `nginx` copies `nginx/default.conf.template` and the collected files from
+  the `web` stage. At start-up the nginx image fills `${UPSTREAM_HOST}`
+  (default `web:8000`) into the config, so the same image works where the
+  Django service has another address.
+
+Code, static files and proxy config are versioned together; no shared
+volume is needed between the two containers.
 
 All settings come from `.env` (see `.env.example`): database credentials,
 `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, allowed hosts, CSRF origins, the pgAdmin
@@ -75,8 +87,7 @@ flowchart TD
     a["Wait for PostGIS<br/>(up to 30 tries)"] --> r{"RUN_RELEASE=true?"}
     r -- no --> g
     r -- yes --> b["migrate"]
-    b --> c["collectstatic<br/>(hashed file names)"]
-    c --> d["load_countries<br/>Natural Earth polygons,<br/>skipped if loaded"]
+    b --> d["load_countries<br/>Natural Earth polygons,<br/>skipped if loaded"]
     d --> e["import_datacenters --if-empty<br/>96 sites from the CSV,<br/>skipped if any exist"]
     e --> f["seed_users<br/>admin + demo,<br/>skipped if they exist"]
     f --> g["exec gunicorn"]

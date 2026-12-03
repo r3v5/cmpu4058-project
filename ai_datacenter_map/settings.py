@@ -96,7 +96,7 @@ USE_TZ = True
 
 STATIC_URL = "/static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
-# collectstatic writes here; the directory is a volume shared with Nginx.
+# collectstatic writes here at image build; the nginx image copies it.
 STATIC_ROOT = BASE_DIR / "staticfiles"
 # collectstatic adds a content hash to each file name (app.3f9a1c.css). Nginx
 # can then let browsers cache /static/ for days, and a changed file gets a

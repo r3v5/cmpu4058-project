@@ -1,11 +1,10 @@
 #!/bin/sh
-# Release steps: prepare the database and static files for a new version.
+# Release steps: prepare the database for a new version.
 # Run once per release (a one-off container or a cloud job), not by every
 # web replica on start-up. Every step is idempotent, so a rerun is safe.
 set -e
 
 python manage.py migrate --noinput
-python manage.py collectstatic --noinput
 python manage.py load_countries
 # --if-empty: keep edits made in the admin or API across releases.
 python manage.py import_datacenters --if-empty

@@ -201,10 +201,12 @@ Open `.env` and replace every `change-me` value:
 docker compose build
 ```
 
-This builds the `web` image from the `Dockerfile`: Python 3.12 with GDAL,
-GEOS and PROJ, the packages in `requirements.txt`, and the project code.
-The other three services use ready-made images (`postgis/postgis`,
-`dpage/pgadmin4`, `nginx`), which Compose downloads on the first start.
+This builds two images from the multi-stage `Dockerfile`. `web`: Python
+3.12 with GDAL, GEOS and PROJ, the packages in `requirements.txt`, the
+project code and the collected static files. `nginx`: nginx with the proxy
+config and a copy of those static files. The other two services use
+ready-made images (`postgis/postgis`, `dpage/pgadmin4`), which Compose
+downloads on the first start.
 
 ### 4. Start the containers
 
@@ -221,7 +223,7 @@ docker compose logs -f web
 
 The first start takes longer: `entrypoint.sh` waits for PostGIS, then
 `release.sh` (enabled locally by `RUN_RELEASE=true`) runs the
-migrations, collects the static files, loads 242 country borders, imports
+migrations, loads 242 country borders, imports
 the 96 data centers and creates the test accounts. It is ready when the log
 shows `Listening at: http://0.0.0.0:8000`. Press Ctrl+C to stop following
 the log (the containers keep running). Later starts skip the data loads.
@@ -442,7 +444,7 @@ templates/               base and map pages
 static/                  css/app.css, js/map.js, img/favicon.svg
 data/                    Geocoded sites CSV, manual coordinate overrides, Natural Earth borders
 docs/                    Architecture, schema, spatial SQL, screenshots
-nginx/default.conf       Reverse proxy
+nginx/default.conf.template  Reverse proxy config (UPSTREAM_HOST filled in at start-up)
 pgadmin/servers.json     Pre-registered pgAdmin server
 Dockerfile, docker-compose.yml, entrypoint.sh, release.sh, requirements.txt, .env.example, pytest.ini, .coveragerc
 ```
