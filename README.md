@@ -219,7 +219,8 @@ docker compose up -d
 docker compose logs -f web
 ```
 
-The first start takes longer: `entrypoint.sh` waits for PostGIS, runs the
+The first start takes longer: `entrypoint.sh` waits for PostGIS, then
+`release.sh` (enabled locally by `RUN_RELEASE=true`) runs the
 migrations, collects the static files, loads 242 country borders, imports
 the 96 data centers and creates the test accounts. It is ready when the log
 shows `Listening at: http://0.0.0.0:8000`. Press Ctrl+C to stop following
@@ -443,7 +444,7 @@ data/                    Geocoded sites CSV, manual coordinate overrides, Natura
 docs/                    Architecture, schema, spatial SQL, screenshots
 nginx/default.conf       Reverse proxy
 pgadmin/servers.json     Pre-registered pgAdmin server
-Dockerfile, docker-compose.yml, entrypoint.sh, requirements.txt, .env.example, pytest.ini, .coveragerc
+Dockerfile, docker-compose.yml, entrypoint.sh, release.sh, requirements.txt, .env.example, pytest.ini, .coveragerc
 ```
 
 ## Known issues and limitations

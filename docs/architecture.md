@@ -62,12 +62,19 @@ login and the two test-account passwords.
 
 ## Start-up of the `web` container
 
-`entrypoint.sh` runs these steps, then starts gunicorn. Every step is
+`entrypoint.sh` waits for PostGIS, then starts gunicorn. The release steps
+(migrate to seed_users) live in `release.sh`, because migrations are a
+deliberate release operation, not something every web replica does on
+start-up. The entrypoint runs `release.sh` only when `RUN_RELEASE=true`:
+local Compose sets it, so one `docker compose up` gives a working stack; in
+the cloud the release runs once as a separate job. Every release step is
 idempotent, so a restart never duplicates data.
 
 ```mermaid
 flowchart TD
-    a["Wait for PostGIS<br/>(up to 30 tries)"] --> b["migrate"]
+    a["Wait for PostGIS<br/>(up to 30 tries)"] --> r{"RUN_RELEASE=true?"}
+    r -- no --> g
+    r -- yes --> b["migrate"]
     b --> c["collectstatic<br/>(hashed file names)"]
     c --> d["load_countries<br/>Natural Earth polygons,<br/>skipped if loaded"]
     d --> e["import_datacenters --if-empty<br/>96 sites from the CSV,<br/>skipped if any exist"]

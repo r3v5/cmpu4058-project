@@ -34,6 +34,8 @@ services:
   web:
     build: .
     env_file: .env
+    environment:
+      RUN_RELEASE: "true"
     expose:
       - "8000"
     volumes:

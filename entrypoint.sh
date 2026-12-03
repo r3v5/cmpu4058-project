@@ -1,5 +1,6 @@
 #!/bin/sh
-# Prepare the database and static files, then start the main process (gunicorn).
+# Wait for the database, optionally run the release steps, then start the
+# main process (gunicorn by default, or the command given to the container).
 set -e
 
 echo "Waiting for the database..."
@@ -15,11 +16,10 @@ until python manage.py shell -c "from django.db import connection; connection.en
   sleep 1
 done
 
-python manage.py migrate --noinput
-python manage.py collectstatic --noinput
-python manage.py load_countries
-# --if-empty: keep edits made in the admin or API across restarts.
-python manage.py import_datacenters --if-empty
-python manage.py seed_users
+# Local Compose sets RUN_RELEASE=true so one `up` gives a working stack.
+# In the cloud the release runs as a separate job instead.
+if [ "$RUN_RELEASE" = "true" ]; then
+  /app/release.sh
+fi
 
 exec "$@"
