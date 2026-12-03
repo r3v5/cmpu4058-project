@@ -4,7 +4,10 @@ from django.urls import include, path
 
 from ai_datacenters.forms import LoginForm
 
+from .health import ready
+
 urlpatterns = [
+    path("health/ready/", ready, name="ready"),
     path("admin/", admin.site.urls),
     # Before the auth URLs, so this login view (custom form, redirect for
     # users who are already logged in) wins over the default one.
