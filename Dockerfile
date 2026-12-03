@@ -47,8 +47,11 @@ CMD ["gunicorn", "ai_datacenter_map.wsgi:application", "--bind", "0.0.0.0:8000",
 FROM nginx:1.27-alpine AS nginx
 
 # The image renders /etc/nginx/templates/*.template into /etc/nginx/conf.d/
-# at start-up, filling in environment variables such as UPSTREAM_HOST.
-ENV UPSTREAM_HOST=web:8000
+# at start-up, filling in UPSTREAM_HOST (Django's address) and
+# FORWARDED_PROTO. The default $scheme ignores any X-Forwarded-Proto sent by
+# a client, because Django trusts that header (SECURE_PROXY_SSL_HEADER).
+ENV UPSTREAM_HOST=web:8000 \
+    FORWARDED_PROTO=\$scheme
 
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=web /app/staticfiles /srv/static

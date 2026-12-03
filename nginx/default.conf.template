@@ -23,10 +23,17 @@ server {
 
     location / {
         proxy_pass http://${UPSTREAM_HOST};
-        proxy_set_header Host $host;
+        # Host names the upstream itself, because a cloud internal ingress
+        # routes by Host. The host the browser used goes in X-Forwarded-Host,
+        # which Django reads (USE_X_FORWARDED_HOST) and checks against
+        # ALLOWED_HOSTS. Both overwrite any client-supplied values.
+        proxy_set_header Host $proxy_host;
+        proxy_set_header X-Forwarded-Host $http_host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
+        # $scheme locally. Behind a TLS edge that sets the header itself,
+        # FORWARDED_PROTO is $http_x_forwarded_proto so Django sees HTTPS.
+        proxy_set_header X-Forwarded-Proto ${FORWARDED_PROTO};
 
         # Nginx sets these for every response; drop Django's copies.
         proxy_hide_header X-Content-Type-Options;

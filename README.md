@@ -444,7 +444,7 @@ templates/               base and map pages
 static/                  css/app.css, js/map.js, img/favicon.svg
 data/                    Geocoded sites CSV, manual coordinate overrides, Natural Earth borders
 docs/                    Architecture, schema, spatial SQL, screenshots
-nginx/default.conf.template  Reverse proxy config (UPSTREAM_HOST filled in at start-up)
+nginx/default.conf.template  Reverse proxy config (UPSTREAM_HOST, FORWARDED_PROTO filled in at start-up)
 pgadmin/servers.json     Pre-registered pgAdmin server
 Dockerfile, docker-compose.yml, entrypoint.sh, release.sh, requirements.txt, .env.example, pytest.ini, .coveragerc
 ```

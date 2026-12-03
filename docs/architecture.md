@@ -61,9 +61,17 @@ One multi-stage `Dockerfile` builds both application images:
   need a secret key and database names to load; that build step gets
   placeholder values that are not kept in the image.
 - `nginx` copies `nginx/default.conf.template` and the collected files from
-  the `web` stage. At start-up the nginx image fills `${UPSTREAM_HOST}`
-  (default `web:8000`) into the config, so the same image works where the
-  Django service has another address.
+  the `web` stage. At start-up the nginx image fills two variables into
+  the config, so the same image works locally and in the cloud:
+  - `UPSTREAM_HOST` (default `web:8000`): Django's address. Nginx sends it
+    as `Host`, because a cloud internal ingress routes by Host. The host the
+    browser used goes in `X-Forwarded-Host`; Django reads it
+    (`USE_X_FORWARDED_HOST`) and checks it against `ALLOWED_HOSTS`.
+  - `FORWARDED_PROTO` (default `$scheme`): the value of
+    `X-Forwarded-Proto`. Django trusts that header
+    (`SECURE_PROXY_SSL_HEADER`), so locally Nginx overwrites any value a
+    client sends. Behind a TLS edge that sets the header itself, it is
+    `$http_x_forwarded_proto`, so Django sees HTTPS.
 
 Code, static files and proxy config are versioned together; no shared
 volume is needed between the two containers.
