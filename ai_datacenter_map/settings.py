@@ -21,6 +21,9 @@ SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 DEBUG = os.environ.get("DJANGO_DEBUG", "False") == "True"
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS", "http://localhost")
+# Origins of other front ends allowed to call the API from a browser engine,
+# e.g. app://localhost for the iOS app. Empty: no cross-origin access.
+CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -30,6 +33,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django.contrib.gis",
+    "corsheaders",
     "rest_framework",
     "rest_framework.authtoken",
     "rest_framework_gis",
@@ -41,6 +45,8 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    # Before CommonMiddleware, so redirects and errors carry CORS headers too.
+    "corsheaders.middleware.CorsMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -136,6 +142,12 @@ USE_X_FORWARDED_HOST = True
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 SESSION_COOKIE_HTTPONLY = True
+# Secure cookies are sent only over HTTPS: on in the cloud, off for the
+# local HTTP stack. HTTP-to-HTTPS redirects happen at the cloud edge, so
+# Django does not redirect (SECURE_SSL_REDIRECT keeps its default, False).
+SECURE_COOKIES = os.environ.get("DJANGO_SECURE_COOKIES", "False") == "True"
+SESSION_COOKIE_SECURE = SECURE_COOKIES
+CSRF_COOKIE_SECURE = SECURE_COOKIES
 SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SAMESITE = "Lax"
 SECURE_CONTENT_TYPE_NOSNIFF = True
@@ -143,3 +155,7 @@ X_FRAME_OPTIONS = "DENY"
 # OpenStreetMap tile servers reject requests without a Referer header, and
 # 'same-origin' would strip it on cross-origin tile requests.
 SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+
+# CORS only for the API. The app uses token auth, not cookies, so
+# credentials stay disallowed (the django-cors-headers default).
+CORS_URLS_REGEX = r"^/api/.*$"

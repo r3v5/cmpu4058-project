@@ -7,6 +7,8 @@ djangorestframework>=3.14.0
 djangorestframework-gis>=1.0.0
 django-filter>=23.0
 drf-spectacular>=0.26.0
+# CORS for the mobile app's native origin
+django-cors-headers>=4.4
 
 # Geocoding (dev-only management command)
 requests>=2.31.0
