@@ -17,11 +17,14 @@ flowchart LR
         cdn["jsDelivr / unpkg<br/>Bootstrap, Leaflet,<br/>markercluster (SRI pinned)"]
     end
 
-    subgraph lbs["Docker network lbs · 172.28.0.0/16"]
+    subgraph frontend["Docker network frontend"]
         nginx["nginx<br/>nginx:1.27-alpine + config<br/>+ collected static files<br/>port 80 (published)"]
-        web["web<br/>gunicorn, 3 workers<br/>Django 5.2 + DRF<br/>port 8000 (internal)"]
-        db[("db<br/>postgis/postgis:16-3.4<br/>port 5432 (internal)")]
-        pgadmin["pgadmin<br/>dpage/pgadmin4:9<br/>port 5050 (published)"]
+        web["web<br/>gunicorn, 3 workers<br/>Django 5.2 + DRF<br/>port 8000 (internal)<br/>also on backend"]
+        pgadmin["pgadmin<br/>dpage/pgadmin4:9<br/>port 5050 (published)<br/>also on backend"]
+    end
+
+    subgraph backend["Docker network backend (internal: no outside route)"]
+        db[("db<br/>postgis/postgis:16-3.4<br/>port 5432")]
     end
 
     pgdata[["volume: pgdata"]]
@@ -45,9 +48,15 @@ flowchart LR
 | `db` | `postgis/postgis:16-3.4` | none | PostgreSQL 16 with PostGIS 3.4. Healthcheck with `pg_isready`. |
 | `pgadmin` | `dpage/pgadmin4:9` | 5050 | Database admin UI. The server "AI Data Center Map DB" is pre-registered by `pgadmin/servers.json`. |
 
-Start order: `db` becomes healthy, then `web` and `pgadmin` start, then
-`nginx`. Nginx has its own healthcheck that fetches the login page through
-the whole chain.
+Networks: `frontend` carries browser traffic (nginx, web, pgadmin).
+`backend` is `internal: true`, so it has no route outside Docker and no
+published ports; only `web` and `pgadmin` join it to reach `db`. Nginx is
+not on `backend` and cannot reach the database.
+
+Start order: `db` becomes healthy, then `web` and `pgadmin` start. `web` is
+healthy when `/health/ready/` answers 200 (Compose healthcheck), and only
+then `nginx` starts. Nginx has its own healthcheck that fetches the login
+page through the whole chain.
 
 Volumes keep data across restarts: `pgdata` (database) and `pgadmin_data`
 (pgAdmin settings).
@@ -154,7 +163,7 @@ flowchart TB
 
 | Area | Measure |
 |---|---|
-| Exposure | Only Nginx (80) and pgAdmin (5050) are published. Django and PostGIS are reachable only on the `lbs` network. |
+| Exposure | Only Nginx (80) and pgAdmin (5050) are published. Django is reachable only through Nginx; PostGIS only on the internal `backend` network. |
 | Secrets | All in `.env`, which is git-ignored. `.env.example` holds placeholders only. pgAdmin's `servers.json` stores no password. |
 | Django | `DEBUG=False` by default, explicit `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`, `HttpOnly` + `SameSite=Lax` cookies, CSRF on every form and on API writes, password validators on sign-up. |
 | API | Every endpoint needs a login. Both methods are enabled: the session cookie (browser) and `Authorization: Token` (API clients). Only staff can create, edit or delete. Query parameters are validated (400 with field errors). Text from the data is inserted with `textContent` in the browser, never as HTML. |

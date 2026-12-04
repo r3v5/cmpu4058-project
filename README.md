@@ -160,7 +160,7 @@ The GiST spatial indexes on `location`, `nearest_link` and `geom`.
 | Back end | Python 3.12, Django 5.2 with GeoDjango, Django REST Framework, djangorestframework-gis, django-filter, drf-spectacular, gunicorn |
 | Front end | Bootstrap 5.3.8, Leaflet 1.9.4, Leaflet.markercluster 1.5.3, plain JavaScript (no build step) |
 | Map data | OpenStreetMap tiles, Natural Earth 1:50m country borders |
-| Deployment | Docker Compose: `web` (Django + gunicorn), `db` (PostGIS), `pgadmin`, `nginx` (reverse proxy) on the custom network `lbs` (172.28.0.0/16) |
+| Deployment | Docker Compose: `web` (Django + gunicorn), `db` (PostGIS), `pgadmin`, `nginx` (reverse proxy) on two networks: `frontend` and the internal `backend` (database only reachable from `web` and `pgadmin`) |
 | Testing | pytest, pytest-django, pytest-cov; Playwright + axe-core for browser and accessibility checks |
 
 See [docs/architecture.md](docs/architecture.md) for the component diagram.
