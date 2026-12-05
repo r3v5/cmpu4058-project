@@ -1,15 +1,16 @@
 """Spatial queries, written with the GeoDjango ORM as in the labs."""
 
-from django.contrib.gis.db.models.functions import Distance
+from django.contrib.gis.db.models import PolygonField
+from django.contrib.gis.db.models.functions import Area, Distance
 from django.contrib.gis.gdal import OGRGeometry, SpatialReference
 from django.contrib.gis.geos import LineString, Point, Polygon
 from django.contrib.gis.measure import D
 from django.db.models import (
     Count, Expression, F, Field, FloatField, Func, IntegerField, OuterRef, Q, QuerySet, Subquery, Sum,
 )
-from django.db.models.functions import Coalesce
+from django.db.models.functions import Cast, Coalesce
 
-from .models import Country, DataCenter
+from .models import AreaSearch, Country, DataCenter
 
 # (min_lon, min_lat, max_lon, max_lat)
 BBox = tuple[float, float, float, float]
@@ -185,10 +186,30 @@ def country_stats():
     )
 
 
-def country_totals(sites: QuerySet[DataCenter]):
+def site_totals(sites: QuerySet[DataCenter]):
     """Count, MW and cost of a queryset of sites."""
     return sites.aggregate(
         site_count=Count("id"),
         total_mw=Coalesce(Sum("power_mw"), 0.0),
         total_cost_busd=Coalesce(Sum("capital_cost_busd"), 0.0),
     )
+
+
+def datacenters_in_area(area: Polygon, sites: QuerySet[DataCenter] | None = None):
+    """Containment: sites inside a polygon drawn on the map, largest first.
+
+    ``location__within`` is ST_Within, answered with the GiST index on
+    location. ``sites`` limits the search; default all.
+    """
+    sites = DataCenter.objects.all() if sites is None else sites
+    return sites.select_related("country").filter(location__within=area).order_by("-power_mw", "name")
+
+
+def with_area_km2(searches: QuerySet[AreaSearch]):
+    """Adds ``area_size``: the size of each search area on the spheroid.
+
+    ST_Area on a lon/lat geometry returns square degrees, which shrink
+    towards the poles. Cast to geography, it returns square metres on the
+    WGS 84 spheroid (``area_size.sq_km`` for km²).
+    """
+    return searches.annotate(area_size=Area(Cast("area", PolygonField(srid=4326, geography=True))))

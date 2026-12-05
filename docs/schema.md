@@ -2,7 +2,7 @@
 
 PostgreSQL 16 with PostGIS 3.4. The schema is created by the Django
 migrations in `ai_datacenters/migrations/` (`0001_initial`,
-`0002_datacenter_h100e`). Every geometry is stored as `geometry` with SRID
+`0002_datacenter_h100e`, `0003_areasearch`). Every geometry is stored as `geometry` with SRID
 4326 (longitude/latitude on WGS 84). Distances are measured on the
 ellipsoid at query time, so they are true ground distances in metres.
 
@@ -12,6 +12,7 @@ ellipsoid at query time, so they are true ground distances in metres.
 erDiagram
     ai_datacenters_country ||--o{ ai_datacenters_datacenter : "contains (country_id)"
     auth_user ||--o| authtoken_token : "has API token"
+    auth_user ||--o{ ai_datacenters_areasearch : "drew (user_id)"
 
     ai_datacenters_country {
         bigint id PK
@@ -36,6 +37,15 @@ erDiagram
         float nearest_km "derived"
         timestamptz created_at
         timestamptz updated_at
+    }
+
+    ai_datacenters_areasearch {
+        bigint id PK
+        int user_id FK "ON DELETE CASCADE"
+        geometry area "Polygon, 4326, GiST"
+        int site_count ">= 0, at search time"
+        float total_mw "at search time"
+        timestamptz created_at
     }
 
     auth_user {
@@ -64,6 +74,7 @@ edit and delete data centers.
 | LineString | `link` in nearest results | Computed per request | Dashed line from the chosen point to each nearest site |
 | MultiPolygon | `country.geom` | Stored | Containment, the spatial join, the choropleth |
 | Polygon | `buffer` in radius results | Computed per request | The search circle drawn on the map |
+| Polygon | `areasearch.area` | Stored | An area drawn on the map; its sites by containment |
 | Polygon | `?bbox=` envelope | Computed per request | "Only sites in map view" |
 
 ## Tables
@@ -101,6 +112,24 @@ from `data/datacenters_geocoded.csv`. Admin and API edits change this table.
 | `nearest_link` | `geometry(LineString, 4326)` | yes | Line from this site to the closest other site. NULL when it is the only site |
 | `nearest_km` | `double precision` | yes | Length of `nearest_link` in km on the WGS 84 ellipsoid |
 | `created_at`, `updated_at` | `timestamptz` | no | Set by Django |
+
+### `ai_datacenters_areasearch`
+
+One row per area search (a shape drawn on the map, or the map view used as
+an area), so each user can list and redraw their recent searches. Created
+by `POST /api/area-searches/`; users only ever see their own rows.
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `id` | `bigint` | no | Primary key |
+| `user_id` | `integer` | no | FK to `auth_user`, `ON DELETE CASCADE` |
+| `area` | `geometry(Polygon, 4326)` | no | Validated by `AreaQuerySerializer`: a valid polygon (edges do not cross), no holes, 3–200 corners, all within ±180 / ±90 |
+| `site_count` | `integer` | no | Sites found when the search ran (with the search box and filters active then), `>= 0` |
+| `total_mw` | `double precision` | no | Their total IT power then |
+| `created_at` | `timestamptz` | no | Set by Django; rows are listed newest first |
+
+The size of the area is not stored: `spatial.with_area_km2()` measures it
+when it is read, with `ST_Area` on the polygon cast to `geography`.
 
 **Derived columns.** `nearest_link` and `nearest_km` are rewritten for every
 site by `spatial.recompute_nearest_links()` after each `save()` and
@@ -175,5 +204,7 @@ as plain SQL to run in pgAdmin.
 | Containment (point in country) | `country_at(point)` | `GET /api/countries/at/` | `ST_Contains(geom, point)` |
 | Containment (sites in country) | `datacenters_in(country)` | `GET /api/countries/at/` | `ST_Within(location, geom)` |
 | Spatial join + aggregate | `country_stats()` | `GET /api/countries/stats/` | Per-country subquery on `ST_Within`, `COUNT` / `SUM` |
+| Containment (sites in a drawn area) | `datacenters_in_area(area)` | `POST /api/area-searches/`, `GET /api/area-searches/{id}/` | `ST_Within(location, area)` (GiST index) |
+| Area on the spheroid | `with_area_km2(searches)` | `/api/area-searches/` | `ST_Area(area::geography)`: m² on WGS 84 (on `geometry` it would be square degrees) |
 | Bounding box | `in_bbox(queryset, bbox)` | `GET /api/datacenters/?bbox=` | `ST_Within(location, envelope)` |
 | Nearest other site (stored lines) | `recompute_nearest_links()` | after every save/delete | `ST_DistanceSpheroid` order, `ST_MakeLine`, `UPDATE` |

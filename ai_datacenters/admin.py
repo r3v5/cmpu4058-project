@@ -3,7 +3,7 @@ from django.contrib.gis.admin import GISModelAdmin
 from django.db.models import QuerySet
 from django.http import HttpRequest
 
-from .models import Country, DataCenter
+from .models import AreaSearch, Country, DataCenter
 from .spatial import recompute_nearest_links
 
 
@@ -24,3 +24,10 @@ class DataCenterAdmin(GISModelAdmin):
 class CountryAdmin(GISModelAdmin):
     list_display = ("name", "iso_a3")
     search_fields = ("name", "iso_a3")
+
+
+@admin.register(AreaSearch)
+class AreaSearchAdmin(GISModelAdmin):
+    list_display = ("user", "site_count", "total_mw", "created_at")
+    list_filter = ("user",)
+    readonly_fields = ("created_at",)

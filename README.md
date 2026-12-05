@@ -61,6 +61,17 @@ create, edit and delete sites in the Django admin or through the REST API.
   search "Meta" finds the 5 nearest Meta sites. Changing the search or
   filters updates the results.
 
+**Area search** (Area tab)
+- Draw a shape or a rectangle on the map (Leaflet.draw), or use the map
+  view as the area: lists the sites inside it, largest first, with their
+  count, total MW, total cost and the size of the area in km².
+- Edit or delete the area with the map's draw toolbar; an edited area is
+  searched again.
+- Download the results as CSV.
+- Each area is saved to the user's account; "Your recent areas" lists the
+  last 10, and selecting one draws it again and lists what is inside it now.
+- Uses the current search and filters, like the nearby searches.
+
 **Accounts and data management**
 - Sign up, log in, log out. The map and the API need a login.
 - Staff: full create, read, update and delete in the Django admin (with a map
@@ -169,7 +180,7 @@ The GiST spatial indexes on `location`, `nearest_link` and `geom`.
 |---|---|
 | Database | PostgreSQL 16 + PostGIS 3.4 (`postgis/postgis:16-3.4`), managed with pgAdmin 4 (`dpage/pgadmin4:9`) |
 | Back end | Python 3.12, Django 5.2 with GeoDjango, Django REST Framework, djangorestframework-gis, django-filter, drf-spectacular, gunicorn |
-| Front end | Bootstrap 5.3.8, Leaflet 1.9.4, Leaflet.markercluster 1.5.3, plain JavaScript (no build step) |
+| Front end | Bootstrap 5.3.8, Leaflet 1.9.4, Leaflet.markercluster 1.5.3, Leaflet.draw 1.0.4, plain JavaScript (no build step) |
 | Map data | OpenStreetMap tiles, Natural Earth 1:50m country borders |
 | Deployment | Docker Compose: `web` (Django + gunicorn), `db` (PostGIS), `pgadmin`, `nginx` (reverse proxy) on two networks: `frontend` and the internal `backend` (database only reachable from `web` and `pgadmin`). Cloud: Azure Container Apps + Azure Database for PostgreSQL with PostGIS, live at https://nginx.bravecliff-50118da8.spaincentral.azurecontainerapps.io/ (see [deploy/azure/README.md](deploy/azure/README.md)) |
 | Testing | pytest, pytest-django, pytest-cov; Playwright + axe-core for browser and accessibility checks |
@@ -316,13 +327,22 @@ also create a regular account at `/accounts/signup/`.
    filters (but not "Only sites in map view"), and the note "Only sites
    that match your search and filters" says so. Change the search or a
    filter and the results update.
-8. **Layers** (top right of the map, a button on phones): **Choropleth**
+8. **Search an area.** Open the *Area* tab and press **Draw a shape**
+   (click the corners, then the first corner again to finish) or **Draw a
+   rectangle** (press and drag), or use the same buttons under the zoom
+   buttons on the map. **Use map view as area** searches the part of the
+   map you can see, without drawing. The sites inside, their totals and
+   the size of the area appear in the tab. **Download CSV** saves the list;
+   **Clear area** removes it. The pencil and bin buttons on the map edit or
+   delete the area. *Your recent areas* lists your last 10 areas; select one
+   to show it again.
+9. **Layers** (top right of the map, a button on phones): **Choropleth**
    shades countries by total MW (use **Show as table** for the figures);
    **Cluster links** joins each site to its nearest neighbour.
-9. **Keyboard.** Every control works with Tab, Enter and Space. Site
+10. **Keyboard.** Every control works with Tab, Enter and Space. Site
    circles and clusters are in the Tab order. **Escape** closes popups,
    menus and tooltips.
-10. **Manage data (staff).** Sign in as `admin` and open **Admin** in the top
+11. **Manage data (staff).** Sign in as `admin` and open **Admin** in the top
     bar. Under *Data centers* you can add, edit or delete sites; move a
     site by placing its point on the map widget. The country and the nearest-site
     lines update on save.
@@ -349,11 +369,14 @@ browser session (after signing in), or a token in the header
 | `GET /api/datacenters/nearest/?lat=&lon=&n=` | The `n` nearest sites (default 5, max 20), closest first, each with `distance_km` and a `link` LineString from the point. Accepts the list filters | logged in |
 | `GET /api/datacenters/within/?lat=&lon=&km=` | Sites within `km` (0 < km ≤ 5000): `{"buffer": Polygon, "sites": FeatureCollection}`. Accepts the list filters | logged in |
 | `GET /api/countries/at/?lat=&lon=` | The country containing the point with its totals, and its sites: `{"country": Feature, "sites": FeatureCollection}`; 404 in the sea. Accepts the list filters; the totals count only matching sites | logged in |
+| `POST /api/area-searches/` | Body `{"area": GeoJSON Polygon}` (longitude/latitude, at most 200 corners, edges must not cross, not across the date line): the sites inside, largest first, and saves the search. Returns `{"search": Feature, "summary": {site_count, total_mw, total_cost_busd}, "sites": FeatureCollection}`; `search` has `area_km2`. Accepts the list filters in the query string | logged in |
+| `GET /api/area-searches/` | Your 10 most recent area searches (polygon, `area_km2`, `site_count`, `total_mw`, `created_at`), newest first | logged in (own only) |
+| `GET /api/area-searches/{id}/` | A saved search run again with the list filters, same response as the POST; not saved again. 404 for another user's search | logged in (own only) |
 | `GET /api/countries/stats/` | Countries with at least one site: polygon, `site_count`, `total_mw`, `total_cost_busd` | logged in |
 | `GET /api/filters/` | Owners, countries and the min/max of MW, cost and H100e | logged in |
 
 **List filters** (`GET /api/datacenters/`, all bounds inclusive, all
-combinable; `nearest`, `within` and `countries/at` accept them too, e.g.
+combinable; `nearest`, `within`, `countries/at` and `area-searches` accept them too, e.g.
 `/api/datacenters/nearest/?lat=32.78&lon=-96.80&owner=Meta`):
 
 | Parameter | Example | Meaning |
@@ -455,7 +478,7 @@ templates/               base and map pages
   registration/          Login and sign-up pages
   includes/field.html    One form field with its label and errors
 static/                  css/app.css, img/favicon.svg, js/ (map page scripts, one per part,
-                         sharing window.AIDC: core, map, filters, nearby, layers, ui;
+                         sharing window.AIDC: core, map, filters, nearby, area, layers, ui;
                          theme.js sets light or dark mode on every page)
 data/                    Geocoded sites CSV, manual coordinate overrides, Natural Earth borders
 docs/                    Architecture, schema, spatial SQL, screenshots

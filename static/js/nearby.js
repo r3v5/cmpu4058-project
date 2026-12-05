@@ -28,14 +28,7 @@
     A.dismissHint();
   }
 
-  // Nearby searches use the same search and filters as the map, so they
-  // only find sites the map shows. "Only sites in map view" is left out:
-  // the search zooms the map to its results, which would change the view.
-  function nearbyFilters() {
-    const params = A.filterParams();
-    params.delete("bbox");
-    return params;
-  }
+  const nearbyFilters = () => A.searchFilters();
 
   function pointParams(extra = {}) {
     const params = nearbyFilters();
@@ -150,7 +143,7 @@
       const button = el("button", { class: `btn ${primary ? "btn-primary" : "btn-outline-primary"} btn-sm`, type: "button" }, label);
       button.addEventListener("click", () => {
         map.closePopup();
-        A.openNearbyPanel();
+        A.openPanel();
         task();
       });
       return button;
@@ -171,6 +164,7 @@
   }
 
   map.on("click", (event) => {
+    if (A.drawing) return; // a click that adds a corner to a drawn area
     choosePoint(event.latlng);
     if (!desktop.matches) pointPopup(event.latlng);
   });

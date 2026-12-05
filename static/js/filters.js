@@ -72,6 +72,15 @@
     return params;
   }
 
+  // Nearby and area searches use the same search and filters as the map,
+  // so they only find sites the map shows. "Only sites in map view" is left
+  // out: these searches have their own boundary, and zoom the map to it.
+  function searchFilters() {
+    const params = filterParams();
+    params.delete("bbox");
+    return params;
+  }
+
   /** Number of active filters, shown on the Filter button. */
   function updateFilterCount() {
     const active = [...filterParams().keys()].filter((name) => name !== "search");
@@ -163,6 +172,7 @@
     if (focused) ($(`#sites-list button[data-id="${focused}"]`) || $("#pane-sites")).focus();
     if (A.linksOn()) A.drawLinks();
     A.refreshNearby();
+    A.refreshArea();
     if (fit && sites.length) map.fitBounds(A.cluster.getBounds(), A.fitOptions);
   }
 
@@ -245,5 +255,5 @@
     }, 300);
   });
 
-  Object.assign(A, { filterParams, loadSites });
+  Object.assign(A, { filterParams, searchFilters, loadSites });
 })();

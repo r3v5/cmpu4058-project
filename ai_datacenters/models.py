@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.gis.db import models
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
@@ -90,3 +91,26 @@ class DataCenter(models.Model):
 
         recompute_nearest_links()
         return result
+
+
+class AreaSearch(models.Model):
+    """An area a user drew on the map, with what the search found in it.
+
+    Kept per user so the map can list their recent searches and draw one
+    again. The totals are those at the time of the search, with the search
+    box and filters that were active then. The size of the area is not
+    stored: ``spatial.with_area_km2`` measures it on the spheroid.
+    """
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="area_searches")
+    area = models.PolygonField(srid=4326)
+    site_count = models.PositiveIntegerField()
+    total_mw = models.FloatField("total power (MW)")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name_plural = "area searches"
+
+    def __str__(self):
+        return f"{self.user} · {self.site_count} sites · {self.created_at:%Y-%m-%d %H:%M}"

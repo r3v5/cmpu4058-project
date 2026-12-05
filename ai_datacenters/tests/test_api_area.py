@@ -1,0 +1,137 @@
+"""Area search: sites inside a polygon drawn on the map, saved per user.
+
+Testland data from conftest: 1 degree of latitude is ~111 km, so the
+0-2 x 0-2 degree square below is ~49,000 km² on the equator.
+"""
+
+import json
+
+import pytest
+from django.contrib.gis.geos import GEOSGeometry
+from rest_framework.authtoken.models import Token
+from rest_framework.test import APIClient
+
+from ai_datacenters.models import AreaSearch
+
+URL = "/api/area-searches/"
+
+
+def polygon(*corners):
+    ring = [list(c) for c in corners]
+    return {"type": "Polygon", "coordinates": [ring + [ring[0]]]}
+
+
+SQUARE = polygon((0, 0), (2, 0), (2, 2), (0, 2))
+
+
+@pytest.fixture
+def sites(testland, make_dc):
+    return {
+        "A": make_dc("A", 1.0, 1.0, power_mw=100, capital_cost_busd=1.0, owner="Google"),
+        "B": make_dc("B", 1.5, 1.5, power_mw=300, capital_cost_busd=2.0, owner="Meta"),
+        "C": make_dc("C", 5.0, 5.0, power_mw=500, capital_cost_busd=3.0, owner="Google"),
+    }
+
+
+def names(collection):
+    return [f["properties"]["name"] for f in collection["features"]]
+
+
+def test_area_search_finds_sites_inside_largest_first(demo_client, sites):
+    response = demo_client.post(URL, {"area": SQUARE}, format="json")
+    assert response.status_code == 201, response.content
+    data = response.json()
+    assert names(data["sites"]) == ["B", "A"]  # C is outside
+    assert data["summary"] == {"site_count": 2, "total_mw": 400.0, "total_cost_busd": 3.0}
+    assert data["search"]["geometry"]["type"] == "Polygon"
+
+
+def test_area_is_measured_on_the_spheroid(demo_client, sites):
+    data = demo_client.post(URL, {"area": SQUARE}, format="json").json()
+    # 2 x 2 degrees at the equator: ~221.4 km x ~221.1 km, not 4 square degrees.
+    assert data["search"]["properties"]["area_km2"] == pytest.approx(49_000, rel=0.01)
+
+
+def test_area_search_honours_search_and_filters(demo_client, sites):
+    data = demo_client.post(f"{URL}?owner=Meta", {"area": SQUARE}, format="json").json()
+    assert names(data["sites"]) == ["B"]
+    data = demo_client.post(f"{URL}?search=zzz", {"area": SQUARE}, format="json").json()
+    assert data["summary"] == {"site_count": 0, "total_mw": 0.0, "total_cost_busd": 0.0}
+
+
+def test_area_search_is_saved_with_the_totals_found(demo_client, demo_user, sites):
+    demo_client.post(URL, {"area": SQUARE}, format="json")
+    search = AreaSearch.objects.get()
+    assert search.user == demo_user
+    assert (search.site_count, search.total_mw) == (2, 400.0)
+
+
+def test_saved_search_runs_again_with_current_filters_without_saving(demo_client, sites):
+    search_id = demo_client.post(URL, {"area": SQUARE}, format="json").json()["search"]["id"]
+    response = demo_client.get(f"{URL}{search_id}/", {"owner": "Google"})
+    assert response.status_code == 200
+    assert names(response.json()["sites"]) == ["A"]
+    assert AreaSearch.objects.count() == 1
+
+
+def test_recent_searches_are_the_users_own_newest_first(demo_client, staff_user, sites):
+    AreaSearch.objects.create(user=staff_user, area=_geos(SQUARE), site_count=0, total_mw=0)
+    for corner in (1, 2, 3):
+        demo_client.post(URL, {"area": polygon((0, 0), (corner, 0), (corner, corner))}, format="json")
+    data = demo_client.get(URL).json()
+    assert data["type"] == "FeatureCollection"
+    assert len(data["features"]) == 3
+    sizes = [f["properties"]["area_km2"] for f in data["features"]]
+    assert sizes == sorted(sizes, reverse=True)  # the largest triangle was drawn last
+
+
+def test_recent_searches_list_at_most_ten(demo_client, sites):
+    for _ in range(12):
+        demo_client.post(URL, {"area": SQUARE}, format="json")
+    assert len(demo_client.get(URL).json()["features"]) == 10
+
+
+def test_another_users_search_is_not_found(demo_client, staff_user, sites):
+    other = AreaSearch.objects.create(user=staff_user, area=_geos(SQUARE), site_count=0, total_mw=0)
+    assert demo_client.get(f"{URL}{other.pk}/").status_code == 404
+
+
+@pytest.mark.parametrize(
+    "area, message",
+    [
+        ({"type": "Point", "coordinates": [1, 1]}, "Send a GeoJSON Polygon."),
+        ("not json", "Send a GeoJSON Polygon."),
+        ({"type": "Polygon", "coordinates": "x"}, "This is not a valid GeoJSON Polygon."),
+        (polygon((0, 0), (2, 2), (2, 0), (0, 2)), "The edges of the area cross each other."),
+        (polygon((170, 0), (190, 0), (190, 10)), "an area cannot cross the date line"),
+        (polygon(*[(i / 100, (i % 2) / 100) for i in range(201)], (0, 5)), "at most 200 corners"),
+    ],
+)
+def test_invalid_area_is_a_400_with_a_message(demo_client, sites, area, message):
+    response = demo_client.post(URL, {"area": area}, format="json")
+    assert response.status_code == 400
+    assert message in response.json()["area"][0]
+    assert AreaSearch.objects.count() == 0
+
+
+def test_area_search_needs_a_login(api_client, sites):
+    assert api_client.post(URL, {"area": SQUARE}, format="json").status_code in (401, 403)
+    assert api_client.get(URL).status_code in (401, 403)
+
+
+def test_session_post_needs_the_csrf_token(demo_user, sites):
+    client = APIClient(enforce_csrf_checks=True)
+    client.login(username="demo", password="demo-pass-123!")
+    response = client.post(URL, {"area": SQUARE}, format="json")
+    assert response.status_code == 403
+    assert "CSRF" in response.json()["detail"]
+
+
+def test_token_post_needs_no_csrf_token(demo_user, sites):
+    client = APIClient(enforce_csrf_checks=True)
+    client.credentials(HTTP_AUTHORIZATION=f"Token {Token.objects.create(user=demo_user).key}")
+    assert client.post(URL, {"area": SQUARE}, format="json").status_code == 201
+
+
+def _geos(geojson):
+    return GEOSGeometry(json.dumps(geojson), srid=4326)

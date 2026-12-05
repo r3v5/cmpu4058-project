@@ -182,6 +182,15 @@ def test_every_page_has_the_dark_mode_toggle(client, demo_user, url):
 def test_map_scripts_load_in_order(logged_in):
     html = logged_in.get("/").content.decode()
     # Each file adds to window.AIDC and uses what earlier files added.
-    names = ["core", "map", "filters", "nearby", "layers", "ui"]
+    names = ["core", "map", "filters", "nearby", "area", "layers", "ui"]
     positions = [html.index(f"js/{name}.") for name in names]
     assert positions == sorted(positions)
+
+
+def test_area_tab_offers_drawing_and_a_keyboard_alternative(logged_in):
+    html = logged_in.get("/").content.decode()
+    assert 'id="tab-area"' in html and 'aria-controls="pane-area"' in html
+    assert 'id="draw-polygon"' in html and 'id="draw-rectangle"' in html
+    # Drawing needs a pointer; the visible map works as an area without one.
+    assert '<button class="btn btn-outline-primary" type="button" id="area-from-view">Use map view as area</button>' in html
+    assert "leaflet-draw@1.0.4/dist/leaflet.draw.js" in html and 'integrity="sha384-' in html

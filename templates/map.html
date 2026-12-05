@@ -6,6 +6,8 @@
         integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"
         integrity="sha384-pmjIAcz2bAn0xukfxADbZIb3t8oRT9Sv0rvO+BR5Csr6Dhqq+nZs59P0pPKQJkEV" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css"
+        integrity="sha384-NZLkVuBRMEeB4VeZz27WwTRvlhec30biQ8Xx7zG7JJnkvEKRg5qi6BNbEXo9ydwv" crossorigin="anonymous">
 {% endblock %}
 {% block body_class %}map-body{% endblock %}
 {% block main_class %}map-main{% endblock %}
@@ -31,6 +33,10 @@
       <li class="nav-item" role="presentation">
         <button class="nav-link" id="tab-nearby" data-bs-toggle="tab" data-bs-target="#pane-nearby"
                 type="button" role="tab" aria-controls="pane-nearby" aria-selected="false">Nearby</button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="tab-area" data-bs-toggle="tab" data-bs-target="#pane-area"
+                type="button" role="tab" aria-controls="pane-area" aria-selected="false">Area</button>
       </li>
     </ul>
 
@@ -63,6 +69,30 @@
           <p class="small text-secondary mb-2" id="results-note" hidden>Only sites that match your search and filters.</p>
           <ol class="site-list" id="results"></ol>
         </div>
+      </section>
+
+      <section class="tab-pane" id="pane-area" role="tabpanel" aria-labelledby="tab-area" tabindex="0">
+        <p class="small text-secondary" id="area-help">
+          Draw an area on the map to list the sites inside it, or use the part of the map you can see.
+        </p>
+        <div class="d-grid gap-2">
+          <button class="btn btn-primary" type="button" id="draw-polygon" aria-describedby="area-help">Draw a shape</button>
+          <button class="btn btn-outline-primary" type="button" id="draw-rectangle" aria-describedby="area-help">Draw a rectangle</button>
+          <button class="btn btn-outline-primary" type="button" id="area-from-view">Use map view as area</button>
+        </div>
+        <p class="small text-secondary mt-2 mb-0" id="drawing-help" hidden role="status"></p>
+        <div class="mt-3" id="area-results" aria-live="polite">
+          <h2 class="h6 text-uppercase" id="area-heading" hidden></h2>
+          <p class="mb-2" id="area-summary" hidden></p>
+          <p class="small text-secondary mb-2" id="area-note" hidden>Only sites that match your search and filters.</p>
+          <div class="d-flex gap-2 mb-2" id="area-actions" hidden>
+            <button class="btn btn-outline-primary flex-grow-1" type="button" id="area-csv">Download CSV</button>
+            <button class="btn btn-outline-primary flex-grow-1" type="button" id="area-clear">Clear area</button>
+          </div>
+          <ol class="site-list" id="area-sites"></ol>
+        </div>
+        <h2 class="h6 text-uppercase mt-3">Your recent areas</h2>
+        <ol class="site-list" id="area-history"></ol>
       </section>
     </div>
   </div>
@@ -222,11 +252,14 @@
           integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"
           integrity="sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"
+          integrity="sha384-JP5UPxIO2Tm2o79Fb0tGYMa44jkWar53aBoCbd8ah0+LcCDoohTIYr+zIXyfGIJN" crossorigin="anonymous"></script>
   {# One file per part of the page, sharing window.AIDC; order matters (see core.js). #}
   <script src="{% static 'js/core.js' %}" defer></script>
   <script src="{% static 'js/map.js' %}" defer></script>
   <script src="{% static 'js/filters.js' %}" defer></script>
   <script src="{% static 'js/nearby.js' %}" defer></script>
+  <script src="{% static 'js/area.js' %}" defer></script>
   <script src="{% static 'js/layers.js' %}" defer></script>
   <script src="{% static 'js/ui.js' %}" defer></script>
 {% endblock %}

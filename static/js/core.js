@@ -2,7 +2,7 @@
  * number formatting helpers, and the JSON API client.
  *
  * The map page loads these scripts in order (all with defer): core.js,
- * map.js, filters.js, nearby.js, layers.js, ui.js. Each file adds its
+ * map.js, filters.js, nearby.js, area.js, layers.js, ui.js. Each file adds its
  * functions to window.AIDC; a call to a function from a later file runs
  * only after all files have loaded (on an event or on the first load).
  *
@@ -47,7 +47,7 @@
   const siteH100e = (props) => (props.h100e > 0 ? fmtH100e(props.h100e) : "—");
   const siteCost = (props) => (props.capital_cost_busd > 0 ? fmtCost(props.capital_cost_busd) : "—");
   const fmtKm = (km) => `${km < 10 ? km.toFixed(1) : Math.round(km).toLocaleString("en")} km`;
-  const FIELD_LABELS = { lat: "Latitude", lon: "Longitude", km: "Radius", n: "Number of sites" };
+  const FIELD_LABELS = { lat: "Latitude", lon: "Longitude", km: "Radius", n: "Number of sites", area: "Area" };
 
   // ---- API ------------------------------------------------------------
 
@@ -66,16 +66,21 @@
     mapElement.setAttribute("aria-busy", pending > 0 ? "true" : "false");
   }
 
-  /** GET a JSON API path; failures become an ApiError with a plain message. */
-  async function api(path, params) {
+  /** Call a JSON API path (GET, or POST with a JSON body); failures become
+   * an ApiError with a plain message. */
+  async function api(path, params, payload) {
     const url = params && params.toString() ? `${path}?${params}` : path;
+    const headers = { Accept: "application/json", "X-CSRFToken": csrfToken() };
+    if (payload !== undefined) headers["Content-Type"] = "application/json";
     setLoading(1);
     try {
       let response;
       try {
         response = await fetch(url, {
+          method: payload === undefined ? "GET" : "POST",
           credentials: "same-origin",
-          headers: { Accept: "application/json", "X-CSRFToken": csrfToken() },
+          headers,
+          body: payload === undefined ? undefined : JSON.stringify(payload),
         });
       } catch {
         throw new ApiError("Cannot reach the server. Check your connection and try again.");

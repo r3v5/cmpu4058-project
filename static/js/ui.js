@@ -16,8 +16,8 @@
     sidebar.classList.add(`offcanvas-${placement}`);
   }
 
-  /** Below 992 px the nearby panel slides in from the bottom (phone) or right (tablet). */
-  function openNearbyPanel() {
+  /** Below 992 px the panel slides in from the bottom (phone) or right (tablet). */
+  function openPanel() {
     if (desktop.matches || sidebar.classList.contains("show")) return;
     setPlacement(tablet.matches ? "end" : "bottom");
     bootstrap.Offcanvas.getOrCreateInstance(sidebar).show();
@@ -67,7 +67,7 @@
     }
   });
 
-  Object.assign(A, { openNearbyPanel, dismissHint });
+  Object.assign(A, { openPanel, dismissHint });
 
   A.run(() => A.loadSites({ fit: false }));
 })();

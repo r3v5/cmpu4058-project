@@ -6,7 +6,7 @@ from django.contrib.gis.geos import Point
 from django.db.models import Max, Min
 from django_filters import MultipleChoiceFilter, NumberFilter
 from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
-from rest_framework import serializers, status, viewsets
+from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.decorators import action, api_view
 from rest_framework.exceptions import ValidationError
 from rest_framework.request import Request
@@ -14,9 +14,11 @@ from rest_framework.response import Response
 
 from . import spatial
 from .filters import DataCenterFilter, country_choices, owner_choices
-from .models import DataCenter
+from .models import AreaSearch, DataCenter
 from .permissions import IsStaffOrReadOnly
 from .serializers import (
+    AreaQuerySerializer,
+    AreaSearchSerializer,
     CountrySummarySerializer,
     DataCenterSerializer,
     NearestDataCenterSerializer,
@@ -107,6 +109,73 @@ class DataCenterViewSet(viewsets.ModelViewSet):
         })
 
 
+AreaResultSerializer = inline_serializer(
+    "AreaResult",
+    {
+        "search": AreaSearchSerializer(),
+        "summary": inline_serializer(
+            "AreaSummary",
+            {"site_count": serializers.IntegerField(), "total_mw": serializers.FloatField(),
+             "total_cost_busd": serializers.FloatField()},
+        ),
+        "sites": DataCenterSerializer(many=True),
+    },
+)
+
+
+class AreaSearchViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin,
+                        viewsets.GenericViewSet):
+    """Search the sites inside an area drawn on the map.
+
+    Every logged-in user may search; each sees only their own searches.
+    POST runs a new search and saves it; GET on a saved search runs it again
+    with the current search box and filters (query string), without saving.
+    """
+
+    queryset = AreaSearch.objects.all()  # narrowed to the user in get_queryset
+    serializer_class = AreaSearchSerializer
+    RECENT = 10
+
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):  # schema generation has no user
+            return AreaSearch.objects.none()
+        return spatial.with_area_km2(AreaSearch.objects.filter(user=self.request.user))
+
+    def result(self, search: AreaSearch):
+        sites = spatial.datacenters_in_area(search.area, filtered_sites(self.request))
+        return {
+            "search": AreaSearchSerializer(search).data,
+            "summary": spatial.site_totals(sites),
+            "sites": DataCenterSerializer(sites, many=True).data,
+        }
+
+    @extend_schema(request=AreaQuerySerializer, parameters=list_filter_parameters(),
+                   responses={201: AreaResultSerializer})
+    def create(self, request: Request):
+        """Body {"area": GeoJSON Polygon}: the sites inside it, and save the search.
+
+        Also takes the list filters in the query string.
+        """
+        query = AreaQuerySerializer(data=request.data)
+        query.is_valid(raise_exception=True)
+        area = query.validated_data["area"]
+        totals = spatial.site_totals(spatial.datacenters_in_area(area, filtered_sites(request)))
+        search = AreaSearch.objects.create(
+            user=request.user, area=area, site_count=totals["site_count"], total_mw=totals["total_mw"],
+        )
+        return Response(self.result(self.get_queryset().get(pk=search.pk)), status=status.HTTP_201_CREATED)
+
+    @extend_schema(responses=AreaSearchSerializer(many=True))
+    def list(self, request: Request):
+        """The user's 10 most recent area searches, newest first."""
+        return Response(AreaSearchSerializer(self.get_queryset()[: self.RECENT], many=True).data)
+
+    @extend_schema(parameters=list_filter_parameters(), responses=AreaResultSerializer)
+    def retrieve(self, request: Request, pk=None):
+        """A saved search run again with the current list filters."""
+        return Response(self.result(self.get_object()))
+
+
 @extend_schema(
     parameters=[PointQuerySerializer, *list_filter_parameters()],
     responses=inline_serializer(
@@ -126,7 +195,7 @@ def country_at(request: Request):
     if country is None:
         return Response({"detail": "No country at this point."}, status=status.HTTP_404_NOT_FOUND)
     sites = spatial.datacenters_in(country, matching)
-    for key, value in spatial.country_totals(sites).items():
+    for key, value in spatial.site_totals(sites).items():
         setattr(country, key, value)
     return Response({
         "country": CountrySummarySerializer(country).data,

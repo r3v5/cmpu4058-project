@@ -9,6 +9,7 @@ app_name = "ai_datacenters"
 
 router = DefaultRouter()
 router.register("datacenters", api.DataCenterViewSet, basename="datacenter")
+router.register("area-searches", api.AreaSearchViewSet, basename="area-search")
 
 urlpatterns = [
     path("", views.MapView.as_view(), name="map"),

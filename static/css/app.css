@@ -282,8 +282,25 @@ ol.site-list button::before { content: counter(result) "  "; font-weight: 700; c
 .leaflet-container { font: inherit; background: var(--app-surface-2); }
 .leaflet-container a { color: var(--app-primary); }
 .leaflet-bar, .leaflet-touch .leaflet-bar { border: 1px solid var(--app-border); border-radius: var(--app-radius); box-shadow: var(--app-shadow); overflow: hidden; }
-.leaflet-bar a, .leaflet-touch .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; border-radius: 0 !important; color: var(--app-ink); background: var(--app-surface); border-bottom-color: var(--app-border); }
-.leaflet-bar a:hover { background: var(--app-hover); }
+.leaflet-bar a, .leaflet-touch .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; border-radius: 0 !important; color: var(--app-ink); background-color: var(--app-surface); border-bottom-color: var(--app-border); }
+.leaflet-bar a:hover { background-color: var(--app-hover); }
+
+/* Leaflet.draw buttons: its icon sprite has 30 px cells for 30 px buttons.
+   Drawn at 1.2x (36 px cells) and centred in the 44 px buttons. The icons
+   are black, so the buttons stay light in dark mode. */
+#map .leaflet-draw-toolbar a { background-size: 360px 36px; }
+#map .leaflet-draw-toolbar a.leaflet-draw-draw-polygon { background-position: -32px 4px; }
+#map .leaflet-draw-toolbar a.leaflet-draw-draw-rectangle { background-position: -68px 4px; }
+#map .leaflet-draw-toolbar a.leaflet-draw-edit-edit { background-position: -176px 4px; }
+#map .leaflet-draw-toolbar a.leaflet-draw-edit-remove { background-position: -212px 4px; }
+#map .leaflet-draw-toolbar a.leaflet-draw-edit-edit.leaflet-disabled { background-position: -248px 4px; }
+#map .leaflet-draw-toolbar a.leaflet-draw-edit-remove.leaflet-disabled { background-position: -284px 4px; }
+[data-bs-theme="dark"] #map .leaflet-draw-toolbar a { background-color: #e3ecec; }
+[data-bs-theme="dark"] #map .leaflet-draw-toolbar a:hover { background-color: #ffffff; }
+/* Leaflet.draw's Cancel / Finish / Delete last point buttons. */
+#map .leaflet-draw-actions a { height: 44px; line-height: 44px; background-color: var(--app-primary); color: var(--app-on-primary); }
+#map .leaflet-draw-actions a:hover { background-color: var(--app-primary-hover); }
+#map .leaflet-draw-actions { left: 46px; }
 .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--app-surface); color: var(--app-ink); box-shadow: var(--app-shadow); }
 .leaflet-popup-content-wrapper { border-radius: var(--app-radius); border: 1px solid var(--app-border); }
 .leaflet-container a.leaflet-popup-close-button { width: 44px; height: 44px; font-size: 24px; line-height: 44px; color: var(--app-ink); }

@@ -14,7 +14,7 @@ flowchart LR
 
     subgraph internet["Internet"]
         osm["OpenStreetMap<br/>tile servers"]
-        cdn["jsDelivr / unpkg<br/>Bootstrap, Leaflet,<br/>markercluster (SRI pinned)"]
+        cdn["jsDelivr / unpkg<br/>Bootstrap, Leaflet,<br/>markercluster, Leaflet.draw<br/>(SRI pinned)"]
     end
 
     subgraph frontend["Docker network frontend"]
@@ -121,7 +121,7 @@ access to a geocoder.
 flowchart TB
     subgraph browser["Browser"]
         html["map.html<br/>server-rendered form"]
-        js["static/js/ (core, map, filters,<br/>nearby, layers, ui)<br/>fetch + Leaflet"]
+        js["static/js/ (core, map, filters,<br/>nearby, area, layers, ui)<br/>fetch + Leaflet"]
     end
 
     subgraph django["Django · ai_datacenters app"]
@@ -131,7 +131,7 @@ flowchart TB
         perms["permissions.py<br/>IsStaffOrReadOnly"]
         filters["filters.py<br/>DataCenterFilter, BBoxField"]
         ser["serializers.py<br/>GeoJSON features,<br/>query-parameter checks"]
-        spatial["spatial.py<br/>nearest, within, buffer,<br/>containment, bbox,<br/>country stats, nearest links"]
+        spatial["spatial.py<br/>nearest, within, buffer,<br/>containment, drawn areas, bbox,<br/>country stats, nearest links"]
         models["models.py<br/>Country, DataCenter"]
         admin["admin.py<br/>GISModelAdmin (CRUD)"]
     end

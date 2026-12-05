@@ -1,10 +1,11 @@
 import json
 
-from django.contrib.gis.geos import LineString, Point
+from django.contrib.gis.gdal import GDALException
+from django.contrib.gis.geos import GEOSException, GEOSGeometry, LineString, Point, Polygon
 from rest_framework import serializers
 from rest_framework_gis.serializers import GeoFeatureModelSerializer
 
-from .models import Country, DataCenter
+from .models import AreaSearch, Country, DataCenter
 
 
 class DataCenterSerializer(GeoFeatureModelSerializer):
@@ -74,3 +75,47 @@ class WithinQuerySerializer(PointQuerySerializer):
         if value <= 0:
             raise serializers.ValidationError("Radius must be greater than 0 km.")
         return value
+
+
+class AreaQuerySerializer(serializers.Serializer):
+    """Validates a drawn area: a GeoJSON Polygon in longitude/latitude."""
+
+    MAX_VERTICES = 200
+
+    area = serializers.JSONField(help_text="GeoJSON Polygon, longitude/latitude (WGS 84)")
+
+    def validate_area(self, value) -> Polygon:
+        if not isinstance(value, dict) or value.get("type") != "Polygon":
+            raise serializers.ValidationError("Send a GeoJSON Polygon.")
+        try:
+            area = GEOSGeometry(json.dumps(value), srid=4326)
+        except (GEOSException, GDALException, ValueError, TypeError):
+            raise serializers.ValidationError("This is not a valid GeoJSON Polygon.") from None
+        if area.empty or area.num_coords < 4:
+            raise serializers.ValidationError("An area needs at least three corners.")
+        if area.num_coords > self.MAX_VERTICES + 1:  # + 1: a ring repeats its first corner
+            raise serializers.ValidationError(f"An area can have at most {self.MAX_VERTICES} corners.")
+        if area.num_interior_rings:
+            raise serializers.ValidationError("An area cannot have holes.")
+        if not all(-180 <= x <= 180 and -90 <= y <= 90 for x, y in area.coords[0]):
+            raise serializers.ValidationError(
+                "Corners must be within ±180 longitude and ±90 latitude; an area cannot cross the date line."
+            )
+        if not area.valid:
+            raise serializers.ValidationError("The edges of the area cross each other.")
+        return area
+
+
+class AreaSearchSerializer(GeoFeatureModelSerializer):
+    """A saved area search: the polygon, its size and what was found then."""
+
+    area_km2 = serializers.SerializerMethodField()
+
+    class Meta:
+        model = AreaSearch
+        geo_field = "area"
+        fields = ["id", "area_km2", "site_count", "total_mw", "created_at"]
+
+    def get_area_km2(self, obj: AreaSearch) -> float:
+        # area_size is annotated by spatial.with_area_km2.
+        return round(obj.area_size.sq_km, 1)
