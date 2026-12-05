@@ -84,6 +84,10 @@ if ! exists az postgres flexible-server show -n "$PG_SERVER" -g "$RG"; then
     --admin-user "$PG_ADMIN" --admin-password "$POSTGRES_PASSWORD" \
     --public-access 0.0.0.0 --database-name "$PG_DB" --yes -o none
 fi
+# A server stopped between work sessions (see README) must run again first.
+if [ "$(az postgres flexible-server show -n "$PG_SERVER" -g "$RG" --query state -o tsv)" = Stopped ]; then
+  az postgres flexible-server start -n "$PG_SERVER" -g "$RG" -o none
+fi
 # The extension must be allow-listed before migrate runs CREATE EXTENSION.
 az postgres flexible-server parameter set -s "$PG_SERVER" -g "$RG" \
   --name azure.extensions --value POSTGIS -o none
@@ -166,8 +170,9 @@ log "Web app $WEB_APP"
 if exists az containerapp show -n "$WEB_APP" -g "$RG"; then
   az containerapp registry set -n "$WEB_APP" -g "$RG" --server "$REGISTRY" --identity system -o none
   az containerapp secret set -n "$WEB_APP" -g "$RG" --secrets "${SECRETS[@]}" -o none
+  # One replica again, also after a pause at zero replicas.
   az containerapp update -n "$WEB_APP" -g "$RG" --image "$REGISTRY/web:$TAG" \
-    --set-env-vars "${DJANGO_ENV[@]}" -o none
+    --min-replicas 1 --max-replicas 1 --set-env-vars "${DJANGO_ENV[@]}" -o none
 else
   # Internal ingress: reachable only inside the environment. Plain HTTP is
   # allowed there because nginx talks to it inside the environment; the
@@ -209,7 +214,7 @@ PROXY_ENV=("UPSTREAM_HOST=$WEB_APP" 'FORWARDED_PROTO=$http_x_forwarded_proto')
 if exists az containerapp show -n "$PROXY_APP" -g "$RG"; then
   az containerapp registry set -n "$PROXY_APP" -g "$RG" --server "$REGISTRY" --identity system -o none
   az containerapp update -n "$PROXY_APP" -g "$RG" --image "$REGISTRY/nginx:$TAG" \
-    --set-env-vars "${PROXY_ENV[@]}" -o none
+    --min-replicas 1 --max-replicas 1 --set-env-vars "${PROXY_ENV[@]}" -o none
 else
   az containerapp create -n "$PROXY_APP" -g "$RG" --environment "$ACA_ENV" \
     --image "$REGISTRY/nginx:$TAG" --registry-server "$REGISTRY" --registry-identity system \
