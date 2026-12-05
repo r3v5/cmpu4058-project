@@ -52,6 +52,14 @@ TAG=${TAG:-$(git rev-parse --short HEAD)$(git diff --quiet HEAD -- . ':!deploy' 
 
 log() { printf '\n== %s\n' "$*"; }
 exists() { "$@" >/dev/null 2>&1; }
+# Start an app that was stopped between work sessions (see README).
+start_if_stopped() {
+  local id
+  id=$(az containerapp show -n "$1" -g "$RG" --query id -o tsv)
+  if [ "$(az containerapp show -n "$1" -g "$RG" --query properties.runningStatus -o tsv)" = Stopped ]; then
+    az rest --method post --url "https://management.azure.com$id/start?api-version=2024-03-01" -o none
+  fi
+}
 
 az account set --subscription "$SUBSCRIPTION"
 
@@ -174,6 +182,7 @@ done
 # --- 5. Django app (internal ingress) ---------------------------------------
 log "Web app $WEB_APP"
 if exists az containerapp show -n "$WEB_APP" -g "$RG"; then
+  start_if_stopped "$WEB_APP"
   az containerapp registry set -n "$WEB_APP" -g "$RG" --server "$REGISTRY" --identity system -o none
   az containerapp secret set -n "$WEB_APP" -g "$RG" --secrets "${SECRETS[@]}" -o none
   # One replica again, also after a pause at zero replicas.
@@ -218,6 +227,7 @@ log "Proxy app $PROXY_APP"
 # that header on (FORWARDED_PROTO) instead of its own plain-HTTP $scheme.
 PROXY_ENV=("UPSTREAM_HOST=$WEB_APP" 'FORWARDED_PROTO=$http_x_forwarded_proto')
 if exists az containerapp show -n "$PROXY_APP" -g "$RG"; then
+  start_if_stopped "$PROXY_APP"
   az containerapp registry set -n "$PROXY_APP" -g "$RG" --server "$REGISTRY" --identity system -o none
   az containerapp update -n "$PROXY_APP" -g "$RG" --image "$REGISTRY/nginx:$TAG" \
     --min-replicas 1 --max-replicas 1 --set-env-vars "${PROXY_ENV[@]}" -o none

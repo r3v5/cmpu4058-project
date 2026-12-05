@@ -140,17 +140,20 @@ Everything is in one resource group. To stop all charges after grading:
 az group delete -n aidc-rg
 ```
 
-Between work sessions, pause the deployment (the site is offline while
-paused):
+Between work sessions, I pause the deployment (the site is offline while
+paused). Zero replicas alone is not enough: a request to the public URL
+would start nginx again (scale from zero), so the apps are stopped. The
+CLI has no stop command for apps, so it calls the REST API:
 
 ```bash
-az containerapp update -n web -g aidc-rg --min-replicas 0
-az containerapp update -n nginx -g aidc-rg --min-replicas 0
+for app in nginx web; do
+  az rest --method post --url "https://management.azure.com$(az containerapp show -n $app -g aidc-rg --query id -o tsv)/stop?api-version=2024-03-01"
+done
 az postgres flexible-server stop -n aidc-db-<suffix> -g aidc-rg
 ```
 
-`deploy/azure/deploy.sh` resumes it: it starts a stopped database and sets
-one replica again for both apps. Azure starts a stopped database by itself
+`deploy/azure/deploy.sh` resumes it: it starts a stopped database, starts
+stopped apps and sets one replica again for both apps. Azure starts a stopped database by itself
 after 7 days. While paused, the registry (Basic) and the database storage
 are still billed, about €0.25 a day. Keep one replica each on demo day so the
 first request is not a cold start.
