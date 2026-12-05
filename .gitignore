@@ -9,3 +9,4 @@ htmlcov/
 .pytest_cache/
 .DS_Store
 .playwright-mcp/
+deploy/azure/azure.env

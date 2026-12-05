@@ -8,3 +8,4 @@ staticfiles/
 htmlcov/
 .playwright-mcp/
 *.docx
+deploy/
