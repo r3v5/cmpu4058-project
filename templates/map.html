@@ -222,5 +222,11 @@
           integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"
           integrity="sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr" crossorigin="anonymous"></script>
-  <script src="{% static 'js/map.js' %}"></script>
+  {# One file per part of the page, sharing window.AIDC; order matters (see core.js). #}
+  <script src="{% static 'js/core.js' %}" defer></script>
+  <script src="{% static 'js/map.js' %}" defer></script>
+  <script src="{% static 'js/filters.js' %}" defer></script>
+  <script src="{% static 'js/nearby.js' %}" defer></script>
+  <script src="{% static 'js/layers.js' %}" defer></script>
+  <script src="{% static 'js/ui.js' %}" defer></script>
 {% endblock %}

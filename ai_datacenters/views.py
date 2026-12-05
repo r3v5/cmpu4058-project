@@ -37,7 +37,7 @@ class MapView(LoginRequiredMixin, TemplateView):
     """The main screen: filters, sites list, nearby search and the map.
 
     The filter choices are rendered on the server so the form works before
-    any JavaScript has loaded; map.js then loads the sites from the API.
+    any JavaScript has loaded; static/js/filters.js then loads the sites from the API.
     """
 
     template_name = "map.html"

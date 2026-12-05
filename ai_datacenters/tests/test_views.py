@@ -142,7 +142,7 @@ def test_radius_button_names_the_search(logged_in):
 
 def test_map_page_has_a_place_for_active_filter_chips(logged_in):
     html = logged_in.get("/").content.decode()
-    # Filled by map.js with one removable chip per active filter.
+    # Filled by filters.js with one removable chip per active filter.
     assert '<div class="filter-chips" id="filter-chips" role="group" aria-label="Active filters" hidden></div>' in html
 
 
@@ -161,6 +161,6 @@ def test_pages_declare_a_favicon(client, db, url):
 
 def test_nearby_results_say_when_filters_apply(logged_in):
     html = logged_in.get("/").content.decode()
-    # Shown by map.js when the search box or a filter limits the results.
+    # Shown by filters.js when the search box or a filter limits the results.
     assert '<p class="small text-secondary mb-2" id="results-note" hidden>' in html
     assert "Only sites that match your search and filters." in html

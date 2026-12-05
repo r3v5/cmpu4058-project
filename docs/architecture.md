@@ -9,7 +9,7 @@ reachable from the host.
 ```mermaid
 flowchart LR
     subgraph host["Host machine"]
-        browser["Browser<br/>Bootstrap 5 + Leaflet<br/>map.js"]
+        browser["Browser<br/>Bootstrap 5 + Leaflet<br/>static/js/*.js"]
     end
 
     subgraph internet["Internet"]
@@ -121,7 +121,7 @@ access to a geocoder.
 flowchart TB
     subgraph browser["Browser"]
         html["map.html<br/>server-rendered form"]
-        js["static/js/map.js<br/>fetch + Leaflet"]
+        js["static/js/ (core, map, filters,<br/>nearby, layers, ui)<br/>fetch + Leaflet"]
     end
 
     subgraph django["Django · ai_datacenters app"]

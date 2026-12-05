@@ -443,7 +443,8 @@ ai_datacenters/          The app
 templates/               base and map pages
   registration/          Login and sign-up pages
   includes/field.html    One form field with its label and errors
-static/                  css/app.css, js/map.js, img/favicon.svg
+static/                  css/app.css, img/favicon.svg, js/ (map page scripts, one per part,
+                         sharing window.AIDC: core, map, filters, nearby, layers, ui)
 data/                    Geocoded sites CSV, manual coordinate overrides, Natural Earth borders
 docs/                    Architecture, schema, spatial SQL, screenshots
 nginx/default.conf.template  Reverse proxy config (UPSTREAM_HOST, FORWARDED_PROTO filled in at start-up)
