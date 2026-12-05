@@ -482,7 +482,7 @@ The tests run inside the `web` container against a real PostGIS test
 database, because the spatial queries need PostGIS. They use small
 hand-made geometries (a square "Testland" country and points at known
 distances), so the expected results are exact. Nominatim is mocked; no test
-uses the network. Line coverage of the app code is 91% (`.coveragerc` leaves out
+uses the network. Line coverage of the app code is 93% (`.coveragerc` leaves out
 the tests and migrations); the gap is the development-only geocoding command, which
 calls Nominatim.
 
@@ -494,10 +494,10 @@ calls Nominatim.
 | `test_nearest_links.py` | Stored nearest-site lines after save, move, delete and admin bulk delete |
 | `test_api_list.py` | GeoJSON list, every filter, bounding box, search, 400 on bad values |
 | `test_api_spatial.py` | Nearest, radius + buffer, containment, country stats, parameter validation |
-| `test_api_area.py` | Area search: inside/outside, spheroid area, margin (ST_Buffer), filters, saved per user and private, invalid shapes, CSRF and token |
+| `test_api_area.py` | Area search: inside/outside, spheroid area, margin (ST_Buffer), filters, saved per user and private, invalid shapes (crossing edges, holes, too few or too many corners, date line), CSRF and token |
 | `test_api_stats.py` | Analytics totals, top 10 owners, countries, scatter points, searches per day with empty days, filters (and 400), users split, cost and H100e per MW, hubs by single linkage and in km not degrees (60° north vs equator), empty database, login |
 | `test_weather.py` | Weather with XWeather mocked: success, shared cache, failures without the secret, 503 without keys, logging, cooling note |
-| `test_permissions.py` | Roles: anonymous, viewer, editor (no delete), admin; CSRF on session writes, token writes; unknown, derived and off-globe values rejected; a move updates other sites' nearest site |
+| `test_permissions.py` | Roles: anonymous, viewer, editor (no delete), admin; PATCH and full PUT (missing required field or location: 400); CSRF on session writes, token writes; unknown, derived and off-globe values rejected; a move updates other sites' nearest site |
 | `test_views.py` | Login, sign-up, logout, redirects, map and analytics page content, header links, Edit tab only for editors (delete only for the admin) |
 
 The project was built test-first: for each feature a failing test came

@@ -223,3 +223,43 @@ def test_anonymous_cannot_write(api_client, make_dc):
     assert api_client.post(URL, feature(), format="json").status_code in (401, 403)
     assert api_client.patch(f"{URL}{dc.pk}/", {"properties": {"owner": "X"}}, format="json").status_code in (401, 403)
     assert api_client.delete(f"{URL}{dc.pk}/").status_code in (401, 403)
+
+
+# --- Full update (PUT) -----------------------------------------------------
+# The map's Edit form sends PATCH; PUT replaces every writable field and is
+# for API clients.
+
+
+def test_editor_can_replace_a_site_with_put(editor_client, make_dc):
+    dc = make_dc("Alpha", 1, 1, owner="Google", power_mw=10)
+    body = feature(name="Alpha Renamed", owner="Meta", power_mw=99, h100e=1000)
+    body["geometry"]["coordinates"] = [1.5, 1.5]
+    response = editor_client.put(f"{URL}{dc.pk}/", body, format="json")
+    assert response.status_code == 200, response.content
+    site = DataCenter.objects.get(pk=dc.pk)
+    assert (site.name, site.owner, site.power_mw, site.h100e) == ("Alpha Renamed", "Meta", 99, 1000)
+    assert (site.location.x, site.location.y) == (1.5, 1.5)
+
+
+def test_put_needs_every_required_field(editor_client, make_dc):
+    dc = make_dc("Alpha", 1, 1)
+    body = feature()
+    del body["properties"]["name"]
+    response = editor_client.put(f"{URL}{dc.pk}/", body, format="json")
+    assert response.status_code == 400
+    assert "name" in response.json()
+    assert DataCenter.objects.get(pk=dc.pk).name == "Alpha"
+
+
+def test_put_without_a_location_is_a_400(editor_client, make_dc):
+    dc = make_dc("Alpha", 1, 1)
+    response = editor_client.put(f"{URL}{dc.pk}/", {"type": "Feature", "properties": feature()["properties"]}, format="json")
+    assert response.status_code == 400
+    assert "location" in response.json()
+
+
+def test_viewer_and_anonymous_cannot_put(demo_client, api_client, make_dc):
+    dc = make_dc("Alpha", 1, 1)
+    assert demo_client.put(f"{URL}{dc.pk}/", feature(), format="json").status_code == 403
+    assert api_client.put(f"{URL}{dc.pk}/", feature(), format="json").status_code in (401, 403)
+    assert DataCenter.objects.get(pk=dc.pk).name == "Alpha"

@@ -105,6 +105,13 @@ def test_another_users_search_is_not_found(demo_client, staff_user, sites):
         (polygon((0, 0), (2, 2), (2, 0), (0, 2)), "The edges of the area cross each other."),
         (polygon((170, 0), (190, 0), (190, 10)), "an area cannot cross the date line"),
         (polygon(*[(i / 100, (i % 2) / 100) for i in range(201)], (0, 5)), "at most 200 corners"),
+        ({"type": "Polygon", "coordinates": [[[0, 0], [1, 1], [0, 0]]]}, "at least three corners"),
+        (
+            {"type": "Polygon", "coordinates": [
+                [[0, 0], [4, 0], [4, 4], [0, 4], [0, 0]], [[1, 1], [2, 1], [2, 2], [1, 2], [1, 1]],
+            ]},
+            "cannot have holes",
+        ),
     ],
 )
 def test_invalid_area_is_a_400_with_a_message(demo_client, sites, area, message):
@@ -186,3 +193,8 @@ def test_bad_filter_saves_nothing(demo_client, sites):
     response = demo_client.post(f"{URL}?mw_min=lots", {"area": SQUARE}, format="json")
     assert response.status_code == 400
     assert AreaSearch.objects.count() == 0
+
+
+def test_saved_search_reads_well_in_the_admin(demo_client, sites):
+    demo_client.post(URL, {"area": SQUARE}, format="json")
+    assert str(AreaSearch.objects.get()).startswith("demo · 2 sites · ")

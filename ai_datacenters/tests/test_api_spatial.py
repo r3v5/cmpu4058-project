@@ -84,6 +84,7 @@ def test_within_uses_an_indexable_box_before_the_exact_distance(db):
     "site, point, km",
     [
         ((-179.5, 0.0), (179.5, 0.0), 200),  # across the date line, ~111 km
+        ((179.5, 0.0), (-179.5, 0.0), 200),  # the same from the west side
         ((60.0, 89.5), (-120.0, 89.5), 150),  # across the North Pole, ~111 km
         ((4.4907, 0.0), (0.0, 0.0), 500),  # 499.9 km away: just inside
     ],
