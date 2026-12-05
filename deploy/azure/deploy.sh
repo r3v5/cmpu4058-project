@@ -127,6 +127,11 @@ DJANGO_ENV=(
   "DJANGO_SECURE_COOKIES=True"
   "CORS_ALLOWED_ORIGINS=$CORS_ORIGINS"
 )
+# Weather is optional: only set when both XWeather values are in azure.env.
+if [ -n "${XWEATHER_CLIENT_ID:-}" ] && [ -n "${XWEATHER_CLIENT_SECRET:-}" ]; then
+  SECRETS+=("xweather-client-id=$XWEATHER_CLIENT_ID" "xweather-client-secret=$XWEATHER_CLIENT_SECRET")
+  DJANGO_ENV+=("XWEATHER_CLIENT_ID=secretref:xweather-client-id" "XWEATHER_CLIENT_SECRET=secretref:xweather-client-secret")
+fi
 
 # --- 4. Release job: migrations and data loads, once per release ----------
 log "Release job $RELEASE_JOB"

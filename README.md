@@ -39,6 +39,9 @@ create, edit and delete sites in the Django admin or through the REST API.
 - Nearby sites group into numbered clusters that split apart as you zoom in.
 - Popups with owner, users, country, power, cost, H100e and the distance to
   the nearest other site. Hovering or focusing a circle shows its value.
+- Current weather in each popup (XWeather): temperature, feels
+  like, humidity, wind, and whether outside air could cool the site now
+  (compared with the 18–27 °C ASHRAE inlet range).
 - Layers: a choropleth of total MW per country in a colour-blind-safe
   yellow-green-blue ramp (with a "Show as table" version), and "Cluster links": a line from each site to its nearest
   neighbour.
@@ -220,6 +223,7 @@ Open `.env` and replace every `change-me` value:
 | `CORS_ALLOWED_ORIGINS` | Comma-separated origins allowed to call `/api/` cross-origin, e.g. `app://localhost` for the iOS app. Empty (default): none |
 | `PGADMIN_DEFAULT_EMAIL`, `PGADMIN_DEFAULT_PASSWORD` | pgAdmin login |
 | `SEED_ADMIN_PASSWORD`, `SEED_DEMO_PASSWORD` | Passwords of the two test accounts |
+| `XWEATHER_CLIENT_ID`, `XWEATHER_CLIENT_SECRET` | Optional. XWeather API keys for the weather in popups. Empty: the weather button says it is not set up; everything else works |
 
 ### 3. Build the image
 
@@ -301,7 +305,9 @@ also create a regular account at `/accounts/signup/`.
    every site; the count above the map says how many match.
 2. **Explore the map.** Drag or use the arrow keys to pan, scroll, pinch or
    `+`/`−` to zoom. Click a numbered cluster to zoom into it. Click a circle
-   for its details; hover it to see its value.
+   for its details; hover it to see its value. **Current weather** in the
+   popup shows the weather at the site now and whether outside air could
+   cool it.
 3. **Change what the circles show.** The toggles next to Filter size the
    circles by IT Power (MW), Capital cost ($B) or H100 equivalents. The ⓘ
    button explains each measure.
@@ -376,6 +382,7 @@ browser session (after signing in), or a token in the header
 | `POST /api/area-searches/` | Body `{"area": GeoJSON Polygon, "km": 0}` (longitude/latitude, at most 200 corners, edges must not cross, not across the date line; optional `km` 0–500 also includes sites within that distance of the area): the sites found, largest first, and saves the search. Returns `{"search": Feature, "summary": {site_count, total_mw, total_cost_busd}, "sites": FeatureCollection}`; `search` has `area_km2`, `margin_km` and `buffer` (the widened area, or null). Accepts the list filters in the query string | logged in |
 | `GET /api/area-searches/` | Your 10 most recent area searches (polygon, `area_km2`, `margin_km`, `buffer`, `site_count`, `total_mw`, `created_at`), newest first | logged in (own only) |
 | `GET /api/area-searches/{id}/` | A saved search run again (with its margin) with the list filters, same response as the POST; not saved again. 404 for another user's search | logged in (own only) |
+| `GET /api/datacenters/{id}/weather/` | Current weather at the site from XWeather: `temperature_c`, `feels_like_c`, `humidity`, `wind_kph`, `description`, `observed_at`, and `cooling` (`level`: likely, partly or unlikely; `text`). Cached 10 minutes per site in Django's database cache (table `django_cache`), shared by all gunicorn workers and replicas; each hit and miss is logged (`docker compose logs -f web`). 502 `{"detail": ...}` when XWeather fails, 503 when the server has no XWeather keys | logged in |
 | `GET /api/countries/stats/` | Countries with at least one site: polygon, `site_count`, `total_mw`, `total_cost_busd` | logged in |
 | `GET /api/filters/` | Owners, countries and the min/max of MW, cost and H100e | logged in |
 

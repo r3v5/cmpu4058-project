@@ -15,6 +15,7 @@ flowchart LR
     subgraph internet["Internet"]
         osm["OpenStreetMap<br/>tile servers"]
         cdn["jsDelivr / unpkg<br/>Bootstrap, Leaflet,<br/>markercluster, Leaflet.draw<br/>(SRI pinned)"]
+        xweather["XWeather API<br/>conditions/closest"]
     end
 
     subgraph frontend["Docker network frontend"]
@@ -35,6 +36,7 @@ flowchart LR
     browser -- "CSS / JS" --> cdn
     nginx -- "proxy_pass<br/>X-Forwarded-*" --> web
     web -- "SQL (psycopg 3)<br/>GeoDjango ORM" --> db
+    web -- "HTTPS, keys server-side<br/>cached 10 min per site<br/>(table django_cache)" --> xweather
     db --- pgdata
     browser -- "HTTP :5050" --> pgadmin
     pgadmin -- "SQL" --> db
@@ -104,7 +106,8 @@ flowchart TD
     a["Wait for PostGIS<br/>(up to 30 tries)"] --> r{"RUN_RELEASE=true?"}
     r -- no --> g
     r -- yes --> b["migrate"]
-    b --> d["load_countries<br/>Natural Earth polygons,<br/>skipped if loaded"]
+    b --> c["createcachetable<br/>django_cache, for weather"]
+    c --> d["load_countries<br/>Natural Earth polygons,<br/>skipped if loaded"]
     d --> e["import_datacenters --if-empty<br/>96 sites from the CSV,<br/>skipped if any exist"]
     e --> f["seed_users<br/>admin + demo,<br/>skipped if they exist"]
     f --> g["exec gunicorn"]

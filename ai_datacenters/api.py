@@ -13,7 +13,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from . import spatial
+from . import spatial, weather
 from .filters import DataCenterFilter, country_choices, owner_choices
 from .models import AreaSearch, DataCenter
 from .permissions import IsStaffOrReadOnly
@@ -73,6 +73,32 @@ class DataCenterViewSet(viewsets.ModelViewSet):
     serializer_class = DataCenterSerializer
     permission_classes = [IsStaffOrReadOnly]
     filterset_class = DataCenterFilter
+
+    @extend_schema(
+        responses={
+            200: inline_serializer("CurrentWeather", {
+                "temperature_c": serializers.FloatField(allow_null=True),
+                "feels_like_c": serializers.FloatField(allow_null=True),
+                "humidity": serializers.FloatField(allow_null=True),
+                "wind_kph": serializers.FloatField(allow_null=True),
+                "description": serializers.CharField(allow_null=True),
+                "observed_at": serializers.CharField(allow_null=True),
+                "cooling": serializers.DictField(allow_null=True, help_text="level: likely, partly or unlikely; text"),
+            }),
+            502: inline_serializer("WeatherFailed", {"detail": serializers.CharField()}),
+            503: inline_serializer("WeatherNotSetUp", {"detail": serializers.CharField()}),
+        },
+    )
+    @action(detail=True)
+    def weather(self, request: Request, pk=None):
+        """Current weather at the site (XWeather), with a note on free-air cooling.
+
+        502 when XWeather fails, 503 when the server has no XWeather credentials.
+        """
+        try:
+            return Response(weather.current_weather(self.get_object()))
+        except weather.WeatherError as error:
+            return Response({"detail": error.message}, status=error.status)
 
     @extend_schema(
         parameters=[NearestQuerySerializer, *list_filter_parameters()],

@@ -170,3 +170,16 @@ SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 # CORS only for the API. The app uses token auth, not cookies, so
 # credentials stay disallowed (the django-cors-headers default).
 CORS_URLS_REGEX = r"^/api/.*$"
+
+XWEATHER_CLIENT_ID = os.environ.get("XWEATHER_CLIENT_ID", "")
+XWEATHER_CLIENT_SECRET = os.environ.get("XWEATHER_CLIENT_SECRET", "")
+
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.db.DatabaseCache", "LOCATION": "django_cache"}}
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"plain": {"format": "{levelname} {name}: {message}", "style": "{"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "plain"}},
+    "loggers": {"ai_datacenters": {"handlers": ["console"], "level": "INFO", "propagate": False}},
+}

@@ -107,7 +107,63 @@
     };
   }
 
-  function popupContent(props) {
+  /** Re-measure the open popup after its content grew, so Leaflet pans the
+   * map to show all of it (it only does that by itself when it opens).
+   *
+   * A circle's popup is built by a function, and update() would call it
+   * again: a fresh popup without the weather. So the popup keeps the shown
+   * element until it closes, then gets its function back for the next open.
+   */
+  function refitPopup(node) {
+    map.eachLayer((layer) => {
+      if (!(layer instanceof L.Popup) || !layer.isOpen()) return;
+      const content = layer.getContent();
+      if (typeof content === "function") {
+        layer.setContent(node.closest(".site-popup")); // also re-measures and pans
+        layer.once("remove", () => layer.setContent(content));
+      } else {
+        layer.update();
+      }
+    });
+  }
+
+  /** "Current weather" button; the answer replaces it in the popup. */
+  function weatherSection(feature) {
+    const section = el("div", { class: "weather", "aria-live": "polite" });
+    const button = el("button", { class: "btn btn-outline-primary btn-sm w-100", type: "button" }, "Current weather");
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      button.textContent = "Loading weather…";
+      try {
+        const w = await A.api(`/api/datacenters/${feature.id}/weather/`);
+        const value = (v, unit) => (v === null || v === undefined ? "—" : `${Math.round(v)}${unit}`);
+        const rows = [
+          ["Now", w.description || "—"],
+          ["Temperature", value(w.temperature_c, " °C")],
+          ["Feels like", value(w.feels_like_c, " °C")],
+          ["Humidity", value(w.humidity, "%")],
+          ["Wind", value(w.wind_kph, " km/h")],
+        ];
+        section.replaceChildren(
+          el("h3", { class: "h6 mb-1" }, "Current weather"),
+          el("dl", {}, rows.map(([term, v]) => [el("dt", {}, term), el("dd", {}, v)])),
+          w.cooling ? el("p", { class: `cooling-note cooling-${w.cooling.level}` }, w.cooling.text) : null,
+          el("p", { class: "weather-source" }, "XWeather, nearest station"),
+        );
+      } catch (error) {
+        section.replaceChildren(el("p", { class: "weather-error" }, `⚠ ${error.message}`), button);
+        button.disabled = false;
+        button.textContent = "Try again";
+        if (!(error instanceof A.ApiError)) console.error(error);
+      }
+      refitPopup(section);
+    });
+    section.append(button);
+    return section;
+  }
+
+  function popupContent(feature) {
+    const props = feature.properties;
     const rows = [
       ["Owner", props.owner],
       ["Users", props.users || "—"],
@@ -124,6 +180,7 @@
       { class: "site-popup" },
       el("h2", { class: "h6" }, props.name),
       el("dl", {}, rows.map(([term, value]) => [el("dt", {}, term), el("dd", {}, value)])),
+      weatherSection(feature),
     );
   }
 
@@ -188,7 +245,7 @@
       A.sites.map((feature) => {
         const marker = L.circleMarker(latLngOf(feature), markerStyle(feature.properties));
         marker.feature = feature;
-        marker.bindPopup(() => popupContent(feature.properties));
+        marker.bindPopup(() => popupContent(feature));
         marker.on("mouseover", () => showValueTip(marker));
         marker.on("mouseout", hideValueTipSoon);
         // The cluster group adds and removes circles as the zoom changes, and
@@ -207,6 +264,12 @@
   // A closed side panel is visibility: hidden, which still has a size.
   const isVisible = (node) =>
     node.isConnected && node.getClientRects().length > 0 && getComputedStyle(node).visibility !== "hidden";
+  // Leaflet draws its controls above popups. On a phone a popup is nearly
+  // as wide as the map, so the controls at the top would cover its edges:
+  // hide them while a popup is open (app.css).
+  const narrow = window.matchMedia("(max-width: 575.98px)");
+  map.on("popupopen", () => mapElement.classList.toggle("popup-open", narrow.matches));
+  map.on("popupclose", () => mapElement.classList.remove("popup-open"));
   map.on("popupopen", (event) => {
     if (!popupOpeners.has(event.popup)) return;
     const heading = event.popup.getElement().querySelector("h2");
@@ -233,7 +296,7 @@
     const latlng = latLngOf(feature);
     const reveal = () => {
       map.once("moveend", () => {
-        const popup = L.popup({ offset: [0, -4] }).setLatLng(latlng).setContent(popupContent(feature.properties));
+        const popup = L.popup({ offset: [0, -4] }).setLatLng(latlng).setContent(popupContent(feature));
         popupOpeners.set(popup, opener);
         popup.openOn(map);
       });

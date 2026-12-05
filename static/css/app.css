@@ -323,6 +323,18 @@ ol.site-list button::before { content: counter(result) "  "; font-weight: 700; c
 .link-line { stroke: var(--app-muted); }
 .result-line, .result-outline { stroke: var(--app-ink); }
 .result-area { stroke: var(--app-ink); fill: var(--app-ink); }
+/* Phones: no map controls over an open popup (map.js). */
+#map.popup-open .leaflet-top { visibility: hidden; }
+
+/* Weather in a site popup. The note is text; its colour only repeats it. */
+.site-popup .weather { margin-top: .5rem; border-top: 1px solid var(--app-border); padding-top: .5rem; }
+.site-popup .weather dl { margin-bottom: .25rem; }
+.cooling-note { margin: .25rem 0; padding-left: .5rem; border-left: 4px solid var(--app-muted); font-size: .875rem; }
+.cooling-likely { border-left-color: #2e8b57; }
+.cooling-partly { border-left-color: var(--app-accent); }
+.cooling-unlikely { border-left-color: #c0392b; }
+.weather-source { margin: 0; font-size: .75rem; color: var(--app-muted); }
+.weather-error { margin: 0 0 .25rem; font-size: .875rem; }
 .result-margin { stroke: var(--app-primary); fill: var(--app-primary); }
 
 .cluster-icon {

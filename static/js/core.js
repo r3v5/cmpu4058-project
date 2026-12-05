@@ -91,6 +91,10 @@
         throw new ApiError("Your session has ended. Please sign in again.");
       }
       if (response.status === 404) throw new ApiError(body.detail || "Nothing was found here.");
+      // An outside service failed or is not set up (weather): its message is safe to show.
+      if ((response.status === 502 || response.status === 503) && typeof body.detail === "string") {
+        throw new ApiError(body.detail);
+      }
       if (response.status === 400) {
         const messages = Object.entries(body).map(
           ([field, errors]) => `${FIELD_LABELS[field] || field}: ${[].concat(errors).join(" ")}`,
@@ -138,6 +142,6 @@
     tablet: window.matchMedia("(min-width: 768px)"),
     // Helpers
     el, fmtMW, fmtCost, shortCount, fmtH100e, NOT_OPERATIONAL, siteMW, siteH100e, siteCost, fmtKm,
-    api, run,
+    api, run, ApiError,
   };
 })();

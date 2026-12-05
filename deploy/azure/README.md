@@ -51,8 +51,8 @@ Live: https://nginx.bravecliff-50118da8.spaincentral.azurecontainerapps.io/
   HTTP to HTTPS. It sets `X-Forwarded-Proto: https`; nginx passes that on
   (`FORWARDED_PROTO=$http_x_forwarded_proto`), so Django knows the request
   was secure. Cookies are `Secure` (`DJANGO_SECURE_COOKIES=True`).
-- **Secrets.** The Django secret key, the database password and the seed
-  passwords are Container Apps secrets, referenced by name from environment
+- **Secrets.** The Django secret key, the database password, the seed
+  passwords and (if set) the XWeather keys are Container Apps secrets, referenced by name from environment
   variables. They are never in an image, in Git or in the app definition.
 - **Registry access.** Each app and the job pull images with a system-assigned
   managed identity that has only the `AcrPull` role. The registry admin
@@ -71,8 +71,8 @@ Live: https://nginx.bravecliff-50118da8.spaincentral.azurecontainerapps.io/
 - Resource providers registered: `Microsoft.App`,
   `Microsoft.ContainerRegistry`, `Microsoft.DBforPostgreSQL`,
   `Microsoft.OperationalInsights` (`az provider register -n <name>`).
-- `deploy/azure/azure.env` with the four secrets (copy
-  `azure.env.example`). The file is git- and docker-ignored.
+- `deploy/azure/azure.env` with the four secrets, plus the two optional
+  XWeather keys for the weather in popups (copy `azure.env.example`). The file is git- and docker-ignored.
 
 ## Deploy or release a new version
 
