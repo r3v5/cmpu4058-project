@@ -33,6 +33,20 @@ METRIC_HELP = {
 }
 
 
+class AnalyticsView(LoginRequiredMixin, TemplateView):
+    """Charts of the dataset, each with a table of the same numbers.
+
+    static/js/analytics.js loads the numbers from /api/stats/.
+    """
+
+    template_name = "analytics.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["site_count"] = DataCenter.objects.count()
+        return context
+
+
 class MapView(LoginRequiredMixin, TemplateView):
     """The main screen: filters, sites list, nearby search and the map.
 

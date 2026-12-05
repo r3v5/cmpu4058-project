@@ -13,7 +13,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from . import spatial, weather
+from . import spatial, stats, weather
 from .filters import DataCenterFilter, country_choices, owner_choices
 from .models import AreaSearch, DataCenter
 from .permissions import ReadOrModelPermissions
@@ -278,4 +278,83 @@ def filter_options(request: Request):
         "power_mw": {"min": ranges["mw_min"], "max": ranges["mw_max"]},
         "capital_cost_busd": {"min": ranges["cost_min"], "max": ranges["cost_max"]},
         "h100e": {"min": ranges["h100e_min"], "max": ranges["h100e_max"]},
+    })
+
+
+@extend_schema(
+    parameters=list_filter_parameters(),
+    responses=inline_serializer(
+        "Stats",
+        {
+            "totals": inline_serializer("StatsTotals", {
+                "site_count": serializers.IntegerField(),
+                "operational_count": serializers.IntegerField(),
+                "country_count": serializers.IntegerField(),
+                "owner_count": serializers.IntegerField(),
+                "total_mw": serializers.FloatField(),
+                "total_cost_busd": serializers.FloatField(),
+                "total_h100e": serializers.FloatField(),
+            }),
+            "owners": inline_serializer("StatsOwner", {
+                "owner": serializers.CharField(),
+                "site_count": serializers.IntegerField(),
+                "total_mw": serializers.FloatField(),
+            }, many=True),
+            "countries": inline_serializer("StatsCountry", {
+                "country_name": serializers.CharField(),
+                "site_count": serializers.IntegerField(),
+                "total_mw": serializers.FloatField(),
+            }, many=True),
+            "sites": inline_serializer("StatsSite", {
+                "id": serializers.IntegerField(),
+                "name": serializers.CharField(),
+                "owner": serializers.CharField(),
+                "power_mw": serializers.FloatField(),
+                "capital_cost_busd": serializers.FloatField(),
+            }, many=True),
+            "area_searches": inline_serializer("StatsSearchDay", {
+                "date": serializers.DateField(),
+                "count": serializers.IntegerField(),
+            }, many=True),
+            "users": inline_serializer("StatsUser", {
+                "user": serializers.CharField(),
+                "site_count": serializers.IntegerField(),
+                "total_mw": serializers.FloatField(),
+            }, many=True),
+            "efficiency": inline_serializer("StatsEfficiency", {
+                "owner": serializers.CharField(),
+                "musd_per_mw": serializers.FloatField(allow_null=True),
+                "h100e_per_mw": serializers.FloatField(allow_null=True),
+            }, many=True),
+            "hubs": inline_serializer("StatsHub", {
+                "largest_site": serializers.CharField(),
+                "country": serializers.CharField(allow_null=True),
+                "site_count": serializers.IntegerField(),
+                "total_mw": serializers.FloatField(),
+                "sites": serializers.ListField(child=serializers.CharField()),
+            }, many=True),
+        },
+    )
+)
+@api_view(["GET"])
+def stats_view(request: Request):
+    """Totals for the analytics page: headline numbers, IT power of the top
+    10 owners, users and hubs (sites within 50 km of each other) and of each
+    country, cost and H100e per MW of each owner, cost against power per
+    running site, and area searches per day over the last 30 days (counts
+    only, all users).
+
+    Takes the list filters (owner, country, mw_min, search, ...), like the
+    map; they apply to everything except the area searches.
+    """
+    sites = filtered_sites(request)
+    return Response({
+        "totals": stats.totals(sites),
+        "owners": stats.by_owner(sites),
+        "countries": stats.by_country(sites),
+        "sites": stats.cost_vs_power(sites),
+        "area_searches": stats.area_searches_per_day(),
+        "users": stats.by_user(sites),
+        "efficiency": stats.efficiency_by_owner(sites),
+        "hubs": stats.hubs(sites),
     })

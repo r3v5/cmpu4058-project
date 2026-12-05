@@ -13,10 +13,12 @@ router.register("area-searches", api.AreaSearchViewSet, basename="area-search")
 
 urlpatterns = [
     path("", views.MapView.as_view(), name="map"),
+    path("analytics/", views.AnalyticsView.as_view(), name="analytics"),
     path("accounts/signup/", views.SignupView.as_view(), name="signup"),
     path("api/countries/at/", api.country_at, name="country-at"),
     path("api/countries/stats/", api.country_stats, name="country-stats"),
     path("api/filters/", api.filter_options, name="filter-options"),
+    path("api/stats/", api.stats_view, name="stats"),
     path("api/token/", obtain_auth_token, name="api-token"),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="ai_datacenters:schema"), name="docs"),

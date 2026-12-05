@@ -155,3 +155,22 @@ SELECT d.name, d.owner, d.power_mw
 FROM ai_datacenters_datacenter d, area
 WHERE ST_Within(d.location, area.geom)
 ORDER BY d.power_mw DESC, d.name;
+
+-- ---------------------------------------------------------------------------
+-- 9. Hubs (spatial.site_hubs, GET /api/stats/ "hubs")
+-- Every pair of sites within 50 km, measured on the spheroid. The app joins
+-- the pairs into groups in Python (single linkage). ST_ClusterDBSCAN would
+-- group in SQL, but only with a distance in degrees for these points; the
+-- second query shows it for comparison (0.45 degrees is ~50 km only on the
+-- equator; at 40° north a degree of longitude is ~85 km).
+-- ---------------------------------------------------------------------------
+SELECT a.name AS site, b.name AS within_50_km,
+       round((ST_Distance(a.location::geography, b.location::geography) / 1000)::numeric, 1) AS km
+FROM ai_datacenters_datacenter a
+JOIN ai_datacenters_datacenter b
+  ON a.id < b.id AND ST_DWithin(a.location::geography, b.location::geography, 50 * 1000)
+ORDER BY km;
+
+SELECT ST_ClusterDBSCAN(location, eps := 0.45, minpoints := 2) OVER () AS cluster, name, power_mw
+FROM ai_datacenters_datacenter
+ORDER BY cluster NULLS LAST, power_mw DESC;

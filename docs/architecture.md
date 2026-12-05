@@ -14,7 +14,7 @@ flowchart LR
 
     subgraph internet["Internet"]
         osm["OpenStreetMap<br/>tile servers"]
-        cdn["jsDelivr / unpkg<br/>Bootstrap, Leaflet,<br/>markercluster, Leaflet.draw<br/>(SRI pinned)"]
+        cdn["jsDelivr / unpkg<br/>Bootstrap, Leaflet,<br/>markercluster, Leaflet.draw,<br/>Chart.js (SRI pinned)"]
         xweather["XWeather API<br/>conditions/closest"]
     end
 
@@ -123,18 +123,19 @@ access to a geocoder.
 ```mermaid
 flowchart TB
     subgraph browser["Browser"]
-        html["map.html<br/>server-rendered form"]
-        js["static/js/ (core, map, filters,<br/>nearby, area, layers, ui, editor)<br/>fetch + Leaflet"]
+        html["map.html, analytics.html<br/>server-rendered"]
+        js["static/js/ (core, map, filters,<br/>nearby, area, layers, ui, editor,<br/>analytics)<br/>fetch + Leaflet, Chart.js"]
     end
 
     subgraph django["Django · ai_datacenters app"]
         urls["urls.py<br/>routing"]
-        views["views.py<br/>MapView, SignupView<br/>(pages)"]
-        api["api.py<br/>DataCenterViewSet,<br/>country_at, country_stats,<br/>filter_options (REST)"]
+        views["views.py<br/>MapView, AnalyticsView,<br/>SignupView (pages)"]
+        api["api.py<br/>DataCenterViewSet,<br/>AreaSearchViewSet,<br/>country_at, country_stats,<br/>filter_options, stats (REST)"]
         perms["permissions.py<br/>ReadOrModelPermissions"]
         filters["filters.py<br/>DataCenterFilter, BBoxField"]
         ser["serializers.py<br/>GeoJSON features,<br/>query-parameter checks"]
-        spatial["spatial.py<br/>nearest, within, buffer,<br/>containment, drawn areas, bbox,<br/>country stats, nearest links"]
+        stats["stats.py<br/>totals, by owner, country, user,<br/>per-MW figures, hubs, cost vs power,<br/>searches per day"]
+        spatial["spatial.py<br/>nearest, within, buffer,<br/>containment, drawn areas, bbox,<br/>country stats, nearest links, hubs"]
         models["models.py<br/>Country, DataCenter"]
         admin["admin.py<br/>GISModelAdmin (CRUD)"]
     end
@@ -152,13 +153,16 @@ flowchart TB
     views --> models
     filters --> spatial
     spatial --> models
+    api --> stats
+    stats --> spatial
+    stats --> models
     admin --> models
     models --> db
 ```
 
 | MVC role | Django files |
 |---|---|
-| Model | `models.py` (fields, validators, `save()`/`delete()` that keep the derived country and nearest-site line correct), `spatial.py` (the spatial queries) |
+| Model | `models.py` (fields, validators, `save()`/`delete()` that keep the derived country and nearest-site line correct), `spatial.py` (the spatial queries), `stats.py` (the totals for the analytics page) |
 | View (presentation) | `templates/` (HTML), `serializers.py` (GeoJSON representation), `static/` (CSS, JS) |
 | Controller | `views.py` (pages), `api.py` (REST endpoints), `urls.py` (routing), `filters.py` and `permissions.py` |
 

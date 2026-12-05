@@ -169,9 +169,14 @@ Two queries do not use it:
   index-backed `<->` measures in degrees, which gives the wrong order far
   from the equator (a degree of longitude shrinks towards the poles). With
   96 rows the exact sort takes a few milliseconds.
-- **`ST_DWithin(location::geography, ...)`**: the cast to `geography`
-  hides the column from the `geometry` index. An index on the expression
-  `(location::geography)` would be needed; the app avoids this query.
+- **Hubs, `ST_DWithin(location::geography, ...)`**: the cast to
+  `geography` hides the column from the `geometry` index, so each site is
+  compared with every other (96 × 96 pairs, a few milliseconds). An index
+  on the expression `(location::geography)` would let it use an index on a
+  larger table. `ST_ClusterDBSCAN` would group the sites in SQL, but only
+  with a distance in degrees for these points, which is ~50 km on the
+  equator and ~25 km of longitude at 60° north; the app groups the
+  50 km pairs in Python instead (query 9 in the SQL file shows both).
 
 On a table this small PostgreSQL often prefers a sequential scan even when
 an index fits. Run `SET enable_seqscan = off;` before `EXPLAIN` to see the
@@ -223,8 +228,9 @@ sends (captured with `CaptureQueriesContext`), and what it does here.
 | `ST_Within` | `location__within=` | radius search (box step), bounding box, sites in a country, choropleth, drawn areas | Point-in-polygon; its bounding-box test uses the GiST index |
 | `ST_Contains` | `geom__contains=` | country at a point, `DataCenter.save()` (country of a site) | Polygon-contains-point, from the country's side |
 | `ST_Buffer` on `geography` | `GeographyBuffer` (a `GeoFunc` declared in `spatial.py`) | margin around a drawn area | Grows the shape by metres, not degrees |
+| `ST_DWithin` on `geography` | `GeographyDWithin` (a `Func` declared in `spatial.py`) in an `ArraySubquery` | hubs on the analytics page | Pairs of sites within 50 km in metres on the spheroid; one query gives every site its neighbours |
 | `ST_Area` on `geography` | `Area(Cast(area, geography))` | size of a drawn area | Square metres on the spheroid; on `geometry` it would be square degrees |
-| `::geography` cast | `Cast(..., PolygonField(geography=True))` | the two rows above | Switches PostGIS to measuring on the Earth |
+| `::geography` cast | `Cast(..., PolygonField(geography=True))`, `Cast(..., PointField(geography=True))` | the three rows above | Switches PostGIS to measuring on the Earth |
 | GiST index | created by Django on every geometry column | every `ST_Within` / `ST_Contains` | Answers the bounding-box test without reading every row |
 
 The radius search circle is the one buffer made outside the database:

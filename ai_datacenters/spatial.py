@@ -1,12 +1,14 @@
 """Spatial queries, written with the GeoDjango ORM as in the labs."""
 
-from django.contrib.gis.db.models import PolygonField
+from django.contrib.gis.db.models import PointField, PolygonField
+from django.contrib.postgres.expressions import ArraySubquery
 from django.contrib.gis.db.models.functions import Area, Distance, GeoFunc
 from django.contrib.gis.gdal import OGRGeometry, SpatialReference
 from django.contrib.gis.geos import LineString, Point, Polygon
 from django.contrib.gis.measure import D
 from django.db.models import (
-    Case, Count, Expression, F, Field, FloatField, Func, IntegerField, OuterRef, Q, QuerySet, Subquery, Sum, When,
+    BooleanField, Case, Count, Expression, F, Field, FloatField, Func, IntegerField, OuterRef, Q, QuerySet, Subquery,
+    Sum, When,
 )
 from django.db.models.functions import Cast, Coalesce
 
@@ -244,3 +246,58 @@ def with_area_km2(searches: QuerySet[AreaSearch]):
     WGS 84 spheroid (``area_size.sq_km`` for km²).
     """
     return searches.annotate(area_size=Area(Cast("area", PolygonField(srid=4326, geography=True))))
+
+
+class GeographyDWithin(Func):
+    """ST_DWithin on two geographies: true when they are within a distance
+    in metres, measured on the spheroid. Declared like GeographyBuffer: the
+    ORM writes the SQL and passes the distance as a parameter."""
+
+    function = "ST_DWithin"
+    output_field = BooleanField()
+
+
+HUB_KM = 50
+
+
+def site_hubs(sites: QuerySet[DataCenter], km: float = HUB_KM):
+    """Hubs: groups of sites where each site is within ``km`` of another
+    site of the group (single-linkage clustering).
+
+    PostGIS finds the pairs: one query gives every site the ids of the sites
+    within ``km`` (ST_DWithin on geography, so true metres anywhere on
+    Earth). ST_ClusterDBSCAN would do the grouping in SQL, but only in the
+    units of the geometry, degrees here, and a degree of longitude shrinks
+    from 111 km at the equator to 56 km at 60° north. Python then joins the
+    pairs into groups (union-find). Returns the groups of two or more sites,
+    largest first by total MW, each as a list of sites largest first.
+    """
+    geography = PointField(srid=4326, geography=True)
+    within = GeographyDWithin(
+        Cast("location", geography), Cast(OuterRef("location"), geography), km * 1000
+    )
+    rows = sites.select_related("country").annotate(
+        neighbours=ArraySubquery(sites.filter(within).exclude(pk=OuterRef("pk")).values("pk"))
+    )
+    by_id = {site.pk: site for site in rows}
+
+    parent = {pk: pk for pk in by_id}
+
+    def root(pk):
+        while parent[pk] != pk:
+            parent[pk] = parent[parent[pk]]
+            pk = parent[pk]
+        return pk
+
+    for site in by_id.values():
+        for other in site.neighbours:
+            if other in parent:
+                parent[root(other)] = root(site.pk)
+
+    groups = {}
+    for pk in by_id:
+        groups.setdefault(root(pk), []).append(by_id[pk])
+    hubs = [
+        sorted(group, key=lambda s: (-s.power_mw, s.name)) for group in groups.values() if len(group) > 1
+    ]
+    return sorted(hubs, key=lambda group: (-sum(s.power_mw for s in group), group[0].name))

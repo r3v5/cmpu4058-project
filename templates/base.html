@@ -17,9 +17,18 @@
   <header class="app-header">
     <nav class="navbar px-3 py-1" aria-label="Main">
       {% block nav_toggle %}{% endblock %}
-      <a class="navbar-brand fw-bold text-uppercase me-auto" href="{% url 'ai_datacenters:map' %}">
+      <a class="navbar-brand fw-bold text-uppercase {% if not user.is_authenticated %}me-auto{% endif %}" href="{% url 'ai_datacenters:map' %}">
         <span class="d-sm-none">AI Data Centers</span><span class="d-none d-sm-inline">AI Data Center Map</span>
       </a>
+      {% if user.is_authenticated %}
+        {% with page=request.resolver_match.url_name %}
+        <ul class="page-links">
+          {# On phones the title is the link to the map: no room for both. #}
+          <li class="d-none d-sm-block"><a href="{% url 'ai_datacenters:map' %}"{% if page == "map" %} aria-current="page"{% endif %}>Map</a></li>
+          <li><a href="{% url 'ai_datacenters:analytics' %}"{% if page == "analytics" %} aria-current="page"{% endif %}>Charts</a></li>
+        </ul>
+        {% endwith %}
+      {% endif %}
       <div class="d-flex align-items-center gap-2">
         <button class="btn btn-outline-light btn-sm theme-toggle" type="button" id="theme-toggle" aria-pressed="false">
           <span class="theme-icon" aria-hidden="true"></span><span class="visually-hidden">Dark mode</span>

@@ -93,6 +93,21 @@ map, the Django admin or through the REST API.
   (the browser uses its session, scripts and API clients use a token), and
   Swagger docs.
 
+**Analytics (Charts page)**
+- Headline numbers: sites (and how many run), IT power, capital cost,
+  H100 equivalents, countries, owners.
+- Charts (Chart.js): IT power of the top 10 owners, IT power by country,
+  capital cost against IT power per running site, the biggest hubs (sites
+  within 50 km of each other, found with PostGIS `ST_DWithin` on the
+  spheroid), the top 10 users (Anthropic, OpenAI, ...), H100 equivalents
+  per MW of each owner, and area searches per day over the last 30 days.
+  The cost against power is a straight line: Epoch AI estimates every
+  site's cost at $37.9M per MW, and the page says so. Each bar shows its value; each chart has a
+  **Show as table** with the same numbers and a text description for
+  screen readers. Colours follow light and dark mode.
+- The numbers come from one API call (`/api/stats/`), computed in the
+  database with ORM `GROUP BY` queries, so they include every edit.
+
 **Design**
 - Teal and amber theme with light and dark mode: it follows the system
   setting until the navbar button switches it, and the choice is remembered.
@@ -192,7 +207,7 @@ The GiST spatial indexes on `location`, `nearest_link` and `geom`.
 |---|---|
 | Database | PostgreSQL 16 + PostGIS 3.4 (`postgis/postgis:16-3.4`), managed with pgAdmin 4 (`dpage/pgadmin4:9`) |
 | Back end | Python 3.12, Django 5.2 with GeoDjango, Django REST Framework, djangorestframework-gis, django-filter, drf-spectacular, gunicorn |
-| Front end | Bootstrap 5.3.8, Leaflet 1.9.4, Leaflet.markercluster 1.5.3, Leaflet.draw 1.0.4, plain JavaScript (no build step) |
+| Front end | Bootstrap 5.3.8, Leaflet 1.9.4, Leaflet.markercluster 1.5.3, Leaflet.draw 1.0.4, Chart.js 4.5.1, plain JavaScript (no build step) |
 | Map data | OpenStreetMap tiles, Natural Earth 1:50m country borders |
 | Deployment | Docker Compose: `web` (Django + gunicorn), `db` (PostGIS), `pgadmin`, `nginx` (reverse proxy) on two networks: `frontend` and the internal `backend` (database only reachable from `web` and `pgadmin`). Cloud: Azure Container Apps + Azure Database for PostgreSQL with PostGIS, live at https://nginx.bravecliff-50118da8.spaincentral.azurecontainerapps.io/ (see [deploy/azure/README.md](deploy/azure/README.md)) |
 | Testing | pytest, pytest-django, pytest-cov; Playwright + axe-core for browser and accessibility checks |
@@ -373,6 +388,9 @@ also create a regular account at `/accounts/signup/`.
     **Admin** in the top bar. Under *Data centers* you can add, edit or
     delete sites; move a site by placing its point on the map widget. The
     country and the nearest-site lines update on save.
+13. **See the totals.** **Charts** in the top bar opens the analytics page.
+    Hover or tap a bar or dot for its value (a hub lists its sites);
+    **Show as table** under each chart lists the same numbers.
 
 ## API documentation
 
@@ -402,6 +420,7 @@ browser session (after signing in), or a token in the header
 | `GET /api/datacenters/{id}/weather/` | Current weather at the site from XWeather: `temperature_c`, `feels_like_c`, `humidity`, `wind_kph`, `description`, `observed_at`, and `cooling` (`level`: likely, partly or unlikely; `text`). Cached 10 minutes per site in Django's database cache (table `django_cache`), shared by all gunicorn workers and replicas; each hit and miss is logged (`docker compose logs -f web`). 502 `{"detail": ...}` when XWeather fails, 503 when the server has no XWeather keys | logged in |
 | `GET /api/countries/stats/` | Countries with at least one site: polygon, `site_count`, `total_mw`, `total_cost_busd` | logged in |
 | `GET /api/filters/` | Owners, countries and the min/max of MW, cost and H100e | logged in |
+| `GET /api/stats/` | Analytics: `totals` (sites, running sites, countries, owners, MW, cost, H100e), `owners` (top 10 by MW), `countries` (MW and sites per country), `sites` (name, owner, MW and cost of each running site with a cost), `area_searches` (count per day, last 30 days, all users, no user or area details), `users` (top 10 by MW; a site used by two counts for both), `efficiency` (each owner's `musd_per_mw` and `h100e_per_mw` over running sites with a value, or null), `hubs` (top 10 groups of sites within 50 km of each other: largest site, country, count, MW, site names). Takes the list filters (owner, country, mw_min, search, ...); they apply to everything except `area_searches`. 400 on a bad filter | logged in |
 
 **List filters** (`GET /api/datacenters/`, all bounds inclusive, all
 combinable; `nearest`, `within`, `countries/at` and `area-searches` accept them too, e.g.
@@ -475,8 +494,11 @@ calls Nominatim.
 | `test_nearest_links.py` | Stored nearest-site lines after save, move, delete and admin bulk delete |
 | `test_api_list.py` | GeoJSON list, every filter, bounding box, search, 400 on bad values |
 | `test_api_spatial.py` | Nearest, radius + buffer, containment, country stats, parameter validation |
+| `test_api_area.py` | Area search: inside/outside, spheroid area, margin (ST_Buffer), filters, saved per user and private, invalid shapes, CSRF and token |
+| `test_api_stats.py` | Analytics totals, top 10 owners, countries, scatter points, searches per day with empty days, filters (and 400), users split, cost and H100e per MW, hubs by single linkage and in km not degrees (60° north vs equator), empty database, login |
+| `test_weather.py` | Weather with XWeather mocked: success, shared cache, failures without the secret, 503 without keys, logging, cooling note |
 | `test_permissions.py` | Roles: anonymous, viewer, editor (no delete), admin; CSRF on session writes, token writes; unknown, derived and off-globe values rejected; a move updates other sites' nearest site |
-| `test_views.py` | Login, sign-up, logout, redirects, map page content, Edit tab only for editors (delete only for the admin) |
+| `test_views.py` | Login, sign-up, logout, redirects, map and analytics page content, header links, Edit tab only for editors (delete only for the admin) |
 
 The project was built test-first: for each feature a failing test came
 first (`test:` commits in the history), then the code that makes it pass

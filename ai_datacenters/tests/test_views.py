@@ -223,3 +223,32 @@ def test_admin_can_also_delete(client, staff_user):
     client.force_login(staff_user)
     html = client.get("/").content.decode()
     assert 'data-can-delete="true"' in html and 'id="sf-delete"' in html
+
+
+def test_analytics_page_needs_a_login(client, db):
+    response = client.get("/analytics/")
+    assert response.status_code == 302 and "/accounts/login/" in response["Location"]
+
+
+def test_analytics_page_has_charts_with_tables(logged_in):
+    html = logged_in.get("/analytics/").content.decode()
+    for name in ["owners", "countries", "sites", "searches"]:
+        assert f'id="chart-{name}" role="img"' in html
+        assert f'id="table-{name}"><summary>Show as table</summary>' in html
+    assert "chart.js@4.5.1/dist/chart.umd.min.js" in html and 'integrity="sha384-' in html
+    assert html.index("chart.umd.min.js") < html.index("js/analytics.")
+
+
+def test_header_links_mark_the_current_page(logged_in):
+    html = logged_in.get("/analytics/").content.decode()
+    assert '<a href="/analytics/" aria-current="page">Charts</a>' in html
+    assert '<a href="/">Map</a>' in html
+    html = logged_in.get("/").content.decode()
+    assert '<a href="/" aria-current="page">Map</a>' in html
+
+
+def test_analytics_page_has_the_hub_user_and_density_charts(logged_in):
+    html = logged_in.get("/analytics/").content.decode()
+    assert 'id="stats-filters"' not in html
+    for name in ["hubs", "users", "density"]:
+        assert f'id="chart-{name}" role="img"' in html and f'id="table-{name}"' in html

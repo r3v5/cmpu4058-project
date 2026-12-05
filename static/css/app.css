@@ -25,6 +25,8 @@
   --app-primary-hover: #0b4a4e;
   --app-on-primary: #ffffff;
   --app-accent: #f2a900;
+  /* Chart marks: one teal, checked for chroma and 3:1 contrast on the surface. */
+  --app-chart: #00939a;
   --app-on-accent: #1b2627;
   --app-header-bg: #0f5e63;
   --app-header-ink: #ffffff;
@@ -47,6 +49,7 @@
   --app-primary-hover: #84d8db;
   --app-on-primary: #0e1616;
   --app-accent: #f2b632;
+  --app-chart: #22a8ae;
   --app-on-accent: #0e1616;
   --app-header-bg: #152020;
   --app-header-ink: #e6efef;
@@ -407,4 +410,36 @@ ol.site-list button::before { content: counter(result) "  "; font-weight: 700; c
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+
+/* ---- Analytics page (analytics.js) ---------------------------------- */
+.analytics-main { background: var(--app-bg); }
+.stat-tiles {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .75rem; margin: 0 0 1.5rem;
+}
+.stat-tile { background: var(--app-surface); border: 1px solid var(--app-border); border-radius: var(--app-radius); padding: .75rem 1rem; }
+.stat-tile dt { font-weight: 400; font-size: .875rem; color: var(--app-muted); }
+.stat-tile dd { margin: 0; font-size: 1.5rem; font-weight: 700; color: var(--app-ink); }
+.stat-tile dd.stat-detail { font-size: .875rem; font-weight: 400; color: var(--app-muted); }
+.chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 1rem; }
+.chart-card { background: var(--app-surface); border: 1px solid var(--app-border); border-radius: var(--app-radius); padding: 1rem; min-width: 0; }
+.chart-card-wide { grid-column: 1 / -1; }
+.chart-subtitle { font-size: .875rem; color: var(--app-muted); margin-bottom: .5rem; }
+.chart-box { position: relative; height: 14rem; }
+.chart-box-tall { height: 22rem; }
+.chart-box-xl { height: 30rem; } /* up to 21 owners */
+.chart-table { margin-top: .5rem; }
+.chart-table summary { display: flex; align-items: center; min-height: 44px; font-weight: 600; cursor: pointer; list-style-position: inside; }
+.chart-table-scroll { max-height: 18rem; overflow-y: auto; }
+.chart-table-scroll:focus-visible { outline: 2px solid var(--app-primary); outline-offset: -2px; }
+.chart-table table { font-size: .875rem; --bs-table-bg: transparent; --bs-table-color: var(--app-ink); }
+
+/* Page links in the header; the current page is marked (aria-current). */
+.page-links { display: flex; gap: .25rem; margin: 0 auto 0 .75rem; padding: 0; list-style: none; }
+.page-links a { color: var(--app-header-ink); text-decoration: none; padding: .25rem .5rem; border-radius: .25rem; border-bottom: 2px solid transparent; }
+.page-links a:hover { text-decoration: underline; }
+.page-links a[aria-current="page"] { border-bottom-color: var(--app-accent); font-weight: 600; }
+@media (max-width: 575.98px) {
+  .page-links { margin-left: .25rem; }
+  .page-links a { padding-inline: .25rem; }
 }
