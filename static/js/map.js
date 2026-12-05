@@ -1,5 +1,6 @@
-/* The Leaflet map: base tiles, layer groups, clustered site circles, their
- * value tooltip and popups, and the site buttons used in every list.
+/* The Leaflet map: base tiles and basemaps, layer groups, clustered site
+ * circles (sized and coloured by the chosen measure), their value tooltip
+ * and popups, and the site buttons used in every list.
  */
 "use strict";
 
@@ -24,6 +25,13 @@
   map.attributionControl.addAttribution(
     'Data: <a href="https://epoch.ai/data/data_centers">Epoch AI</a> (CC BY) · Borders: Natural Earth',
   );
+
+  // Basemaps are the same OpenStreetMap tiles with a CSS filter on the tile
+  // pane (app.css), so switching needs no new tiles or tile provider.
+  const BASEMAPS = { standard: "Standard", dark: "Dark" };
+  function setBasemap(name) {
+    map.getPane("tilePane").dataset.basemap = name;
+  }
 
   map.createPane("choropleth").style.zIndex = 350; // below the markers and results
   const choroplethLayer = L.layerGroup();
@@ -70,8 +78,19 @@
     capital_cost_busd: { title: "Capital cost ($B)", legend: [40, 16, 4], format: A.fmtCost, short: (v) => `$${v}B` },
     h100e: { title: "H100 equivalents", legend: [1e6, 4e5, 1e5], format: A.fmtH100e, short: A.shortCount },
   };
-  const NAVY = "#13294b";
   const sizeMetric = () => filterForm.elements.size.value;
+
+  // Circle colour: four steps of the "inferno" ramp (colour-blind safe,
+  // light to dark), split at the three legend values, so a bigger value is
+  // both a bigger and a darker circle. Colour repeats the size; it is never
+  // the only way to read a value (tooltip, popup and aria-label have it).
+  const SITE_COLOURS = ["#fca50a", "#dd513a", "#932667", "#420a68"];
+  const NOT_RUNNING_COLOUR = "#8c9596";
+  function colourFor(value, metric = sizeMetric()) {
+    if (!(value > 0)) return NOT_RUNNING_COLOUR;
+    const [high, middle, low] = SIZES[metric].legend;
+    return SITE_COLOURS[value >= high ? 3 : value >= middle ? 2 : value >= low ? 1 : 0];
+  }
 
   function radiusFor(value, metric = sizeMetric()) {
     const reference = SIZES[metric].legend[0];
@@ -81,9 +100,10 @@
   function markerStyle(props) {
     // bubblingMouseEvents: false, so tapping a site opens its popup and
     // does not also count as a tap on the map (which picks a search point).
+    // The outline colour comes from the site-circle class (theme).
     return {
-      radius: radiusFor(props[sizeMetric()]), color: "#fff", weight: 1, fillColor: NAVY, fillOpacity: 0.9,
-      bubblingMouseEvents: false,
+      radius: radiusFor(props[sizeMetric()]), className: "site-circle", weight: 1,
+      fillColor: colourFor(props[sizeMetric()]), fillOpacity: 0.9, bubblingMouseEvents: false,
     };
   }
 
@@ -244,6 +264,7 @@
 
   Object.assign(A, {
     map, choroplethLayer, linksLayer, queryLayer, resultsLayer, cluster, fitOptions,
-    SIZES, MAX_RADIUS, sizeMetric, radiusFor, renderMarkers, hideValueTip, siteButton,
+    BASEMAPS, setBasemap, SIZES, MAX_RADIUS, SITE_COLOURS, NOT_RUNNING_COLOUR, sizeMetric, radiusFor, colourFor,
+    renderMarkers, hideValueTip, siteButton,
   });
 })();

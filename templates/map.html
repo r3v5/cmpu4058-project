@@ -10,7 +10,7 @@
 {% block body_class %}map-body{% endblock %}
 {% block main_class %}map-main{% endblock %}
 {% block nav_toggle %}
-  <button class="btn btn-outline-dark d-lg-none me-2" type="button" data-bs-toggle="offcanvas"
+  <button class="btn btn-outline-light d-lg-none me-2" type="button" data-bs-toggle="offcanvas"
           data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Open sites list and nearby search">
     <span aria-hidden="true">☰</span>
   </button>
@@ -42,9 +42,9 @@
 
       <section class="tab-pane" id="pane-nearby" role="tabpanel" aria-labelledby="tab-nearby" tabindex="0">
         <p id="query-point">No point chosen yet. Click the map, or search around the map centre.</p>
-        <button class="btn btn-outline-dark w-100 mb-3" type="button" id="use-centre">Use map centre</button>
+        <button class="btn btn-outline-primary w-100 mb-3" type="button" id="use-centre">Use map centre</button>
         <div class="d-grid gap-2">
-          <button class="btn btn-dark" type="button" id="run-nearest" disabled>Nearest 5 sites</button>
+          <button class="btn btn-primary" type="button" id="run-nearest" disabled>Nearest 5 sites</button>
           <form class="d-grid gap-2" id="within-form" novalidate>
             <div>
               <label class="form-label mb-1" for="within-km">Radius (km)</label>
@@ -53,10 +53,10 @@
               <div class="form-text" id="within-help">From 1 to 5000 km.</div>
               <div class="field-error" id="within-error" hidden></div>
             </div>
-            <button class="btn btn-dark" type="submit" id="run-within" disabled>Find within 500 km</button>
+            <button class="btn btn-primary" type="submit" id="run-within" disabled>Find within 500 km</button>
           </form>
-          <button class="btn btn-outline-dark" type="button" id="run-country" disabled>Country here</button>
-          <button class="btn btn-outline-dark" type="button" id="clear-point" hidden>Clear point and results</button>
+          <button class="btn btn-outline-primary" type="button" id="run-country" disabled>Country here</button>
+          <button class="btn btn-outline-primary" type="button" id="clear-point" hidden>Clear point and results</button>
         </div>
         <div class="mt-3" id="spatial-results" aria-live="polite">
           <h2 class="h6 text-uppercase" id="results-heading" hidden></h2>
@@ -81,7 +81,7 @@
     </div>
 
     <div class="dropdown">
-      <button class="btn btn-outline-dark dropdown-toggle toolbar-button" type="button" id="filter-toggle"
+      <button class="btn btn-outline-primary dropdown-toggle toolbar-button" type="button" id="filter-toggle"
               data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
         <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16">
           <path d="M1 3h14M4 8h8M6.5 13h3" stroke="currentColor" stroke-width="1.5" fill="none"/>
@@ -169,8 +169,8 @@
           <div class="form-text" id="f-in-view-help">The list updates as you pan or zoom.</div>
         </div>
         <div class="d-flex gap-2">
-          <button class="btn btn-dark flex-grow-1" type="submit">Apply</button>
-          <button class="btn btn-outline-dark" type="button" id="reset-filters">Reset</button>
+          <button class="btn btn-primary flex-grow-1" type="submit">Apply</button>
+          <button class="btn btn-outline-primary" type="button" id="reset-filters">Reset</button>
         </div>
       </div>
     </div>
@@ -185,7 +185,7 @@
     </div>
 
     <div class="dropdown">
-      <button class="btn btn-outline-dark toolbar-button info-toggle" type="button" id="metrics-help-toggle"
+      <button class="btn btn-outline-primary toolbar-button info-toggle" type="button" id="metrics-help-toggle"
               data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
               aria-label="What do these measures mean?">
         <span class="info-icon" aria-hidden="true">i</span>
@@ -212,7 +212,7 @@
     <div class="map-loading" id="loading" role="status" hidden>Loading…</div>
     <div class="map-empty" id="empty" hidden>
       <p class="mb-2 fw-bold">No sites match this search and these filters.</p>
-      <button type="button" class="btn btn-dark" id="empty-reset">Reset</button>
+      <button type="button" class="btn btn-primary" id="empty-reset">Reset</button>
     </div>
   </div>
 </div>

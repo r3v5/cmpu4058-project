@@ -30,14 +30,17 @@ create, edit and delete sites in the Django admin or through the REST API.
 ## Features
 
 **Map**
-- OpenStreetMap tiles (greyscale), zoom and pan with mouse, touch or keyboard.
+- OpenStreetMap tiles in colour, or darkened in dark mode (Standard and Dark
+  basemaps). Zoom and pan with mouse, touch or keyboard.
 - One circle per site, its area proportional to the chosen measure: IT power
-  (MW), capital cost ($B) or H100 equivalents. A legend shows reference sizes.
+  (MW), capital cost ($B) or H100 equivalents, and its colour a step of a
+  colour-blind-safe ramp for the same value (bigger means darker). A legend
+  shows reference sizes and the colour steps.
 - Nearby sites group into numbered clusters that split apart as you zoom in.
 - Popups with owner, users, country, power, cost, H100e and the distance to
   the nearest other site. Hovering or focusing a circle shows its value.
-- Layers: a choropleth of total MW per country (with a "Show as table"
-  version), and "Cluster links": a line from each site to its nearest
+- Layers: a choropleth of total MW per country in a colour-blind-safe
+  yellow-green-blue ramp (with a "Show as table" version), and "Cluster links": a line from each site to its nearest
   neighbour.
 
 **Search and filters**
@@ -68,29 +71,37 @@ create, edit and delete sites in the Django admin or through the REST API.
   Swagger docs.
 
 **Design**
+- Teal and amber theme with light and dark mode: it follows the system
+  setting until the navbar button switches it, and the choice is remembered.
+  The basemap follows the mode (Dark in dark mode) until one is picked.
 - Responsive from 280 px phones to wide desktops, portrait and landscape.
 - Accessible, targeting WCAG 2.1 AA: full keyboard use (site circles and
   clusters are buttons), visible focus, labelled controls, errors in text,
   live result counts, 44 px touch targets, reduced-motion support, no
-  colour-only information. axe-core reports no violations.
+  colour-only information. axe-core reports no violations in light or dark
+  mode.
 
 ## Screenshots
 
 ### Map, search and filters
 
+![Map page in dark mode with the Dark basemap and the choropleth of MW per country](docs/screenshots/map-dark.png)
+
+Dark mode: the Dark basemap, with the choropleth of MW per country (light mode is at the top of this page).
+
 | | |
 |---|---|
 | ![Popup of Colossus 2 with owner, users, country, power, cost, H100e and nearest site](docs/screenshots/popup.png) | ![Four active filters shown as removable chips, 25 results](docs/screenshots/filters.png) |
 | A site popup (Colossus 2), opened from the Sites list | Filters as removable chips: owners Google and Meta, IT power ≥ 100 MW, capital cost ≥ $1B, H100e ≥ 50k |
-| ![Only sites in map view: 45 results in the north-east United States](docs/screenshots/in-map-view.png) | ![Panel explaining IT power, capital cost and H100 equivalents](docs/screenshots/measures-help.png) |
-| "Only sites in map view": the list shows the 45 sites in view and updates on pan | The ⓘ panel explaining the three measures |
+| ![Only sites in map view: 73 results in the central and eastern United States](docs/screenshots/in-map-view.png) | ![Panel explaining IT power, capital cost and H100 equivalents](docs/screenshots/measures-help.png) |
+| "Only sites in map view": the list shows the 73 sites in view and updates on pan | The ⓘ panel explaining the three measures |
 
 ### Spatial searches
 
 | | |
 |---|---|
-| ![Nearest five sites to a point near Omaha, with dashed lines](docs/screenshots/nearest.png) | ![33 sites within 1,000 km of a point in Oklahoma, with the search circle](docs/screenshots/within-radius.png) |
-| Nearest 5 sites near Omaha, with a dashed line to each | Find within 1,000 km: the search circle and 33 sites, closest first |
+| ![Nearest five sites to a point near Omaha, with dashed lines](docs/screenshots/nearest.png) | ![34 sites within 1,000 km of a point in Oklahoma, with the search circle](docs/screenshots/within-radius.png) |
+| Nearest 5 sites near Omaha, with a dashed line to each | Find within 1,000 km: the search circle and 34 sites, closest first |
 | ![Country here: the United States outlined, with its totals and sites](docs/screenshots/country-here.png) | ![Cluster links joining each site to its nearest neighbour, circles sized by H100e](docs/screenshots/cluster-links.png) |
 | Country here: the United States outlined, with its totals (77 sites, 12,374 MW, $468.8B) | Cluster links: each site joined to its nearest other site; circles sized by H100 equivalents |
 
@@ -444,7 +455,8 @@ templates/               base and map pages
   registration/          Login and sign-up pages
   includes/field.html    One form field with its label and errors
 static/                  css/app.css, img/favicon.svg, js/ (map page scripts, one per part,
-                         sharing window.AIDC: core, map, filters, nearby, layers, ui)
+                         sharing window.AIDC: core, map, filters, nearby, layers, ui;
+                         theme.js sets light or dark mode on every page)
 data/                    Geocoded sites CSV, manual coordinate overrides, Natural Earth borders
 docs/                    Architecture, schema, spatial SQL, screenshots
 nginx/default.conf.template  Reverse proxy config (UPSTREAM_HOST, FORWARDED_PROTO filled in at start-up)

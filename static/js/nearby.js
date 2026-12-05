@@ -84,7 +84,7 @@
     clearResults();
     const lines = L.geoJSON(
       data.features.map((f) => f.properties.link),
-      { style: { color: "#000", weight: 2, dashArray: "6 6" }, interactive: false },
+      { style: { className: "result-line", weight: 2, dashArray: "6 6" }, interactive: false },
     ).addTo(resultsLayer);
     if (fit) fitTo(lines);
     const count = data.features.length;
@@ -113,7 +113,7 @@
     remember(() => within(km, { fit: false }));
     clearResults();
     const buffer = L.geoJSON(data.buffer, {
-      style: { color: "#000", weight: 2, fillColor: "#000", fillOpacity: 0.1 },
+      style: { className: "result-area", weight: 2, fillOpacity: 0.1 },
       interactive: false,
     }).addTo(resultsLayer);
     if (fit) fitTo(buffer);
@@ -128,7 +128,7 @@
     clearResults();
     const data = await A.api("/api/countries/at/", pointParams());
     remember(() => countryHere({ fit: false }));
-    const outline = L.geoJSON(data.country, { style: { color: "#000", weight: 4, fill: false }, interactive: false })
+    const outline = L.geoJSON(data.country, { style: { className: "result-outline", weight: 4, fill: false }, interactive: false })
       .addTo(resultsLayer);
     if (fit) fitTo(outline);
     const c = data.country.properties;
@@ -147,7 +147,7 @@
    */
   function pointPopup(latlng) {
     const action = (label, primary, task) => {
-      const button = el("button", { class: `btn ${primary ? "btn-dark" : "btn-outline-dark"} btn-sm`, type: "button" }, label);
+      const button = el("button", { class: `btn ${primary ? "btn-primary" : "btn-outline-primary"} btn-sm`, type: "button" }, label);
       button.addEventListener("click", () => {
         map.closePopup();
         A.openNearbyPanel();

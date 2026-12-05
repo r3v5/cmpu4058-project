@@ -125,7 +125,7 @@ def test_size_toggles_have_short_labels_for_phones(logged_in):
 def test_nearby_panel_can_clear_the_search_point(logged_in):
     html = logged_in.get("/").content.decode()
     # Hidden until a point is chosen; undoes the point and its results.
-    assert '<button class="btn btn-outline-dark" type="button" id="clear-point" hidden>' in html
+    assert '<button class="btn btn-outline-primary" type="button" id="clear-point" hidden>' in html
 
 
 def test_search_box_has_a_keyboard_shortcut(logged_in):
@@ -164,3 +164,24 @@ def test_nearby_results_say_when_filters_apply(logged_in):
     # Shown by filters.js when the search box or a filter limits the results.
     assert '<p class="small text-secondary mb-2" id="results-note" hidden>' in html
     assert "Only sites that match your search and filters." in html
+
+
+@pytest.mark.parametrize("url", ["/accounts/login/", "/"])
+def test_every_page_has_the_dark_mode_toggle(client, demo_user, url):
+    if url == "/":
+        client.force_login(demo_user)
+    html = client.get(url).content.decode()
+    # A toggle button with a text name; theme.js (in <head>, not deferred)
+    # sets light or dark mode before the page is drawn.
+    assert 'id="theme-toggle" aria-pressed="false"' in html
+    assert '<span class="visually-hidden">Dark mode</span>' in html
+    head = html.split("</head>")[0]
+    assert "js/theme" in head and "defer" not in head.split("js/theme")[1].split(">")[0]
+
+
+def test_map_scripts_load_in_order(logged_in):
+    html = logged_in.get("/").content.decode()
+    # Each file adds to window.AIDC and uses what earlier files added.
+    names = ["core", "map", "filters", "nearby", "layers", "ui"]
+    positions = [html.index(f"js/{name}.") for name in names]
+    assert positions == sorted(positions)

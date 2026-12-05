@@ -1,6 +1,7 @@
-/* Map layers and legends: the "Layers" control with the choropleth
- * (total MW per country) and cluster links (each site to its nearest other
- * site), the choropleth legend with its table, and the circle size legend.
+/* Map layers and legends: the "Layers" control with the basemap choice,
+ * the choropleth (total MW per country) and cluster links (each site to its
+ * nearest other site), the choropleth legend with its table, and the legend
+ * for circle size and colour.
  */
 "use strict";
 
@@ -10,16 +11,18 @@
 
   // ---- Choropleth -----------------------------------------------------
 
+  // Sequential yellow-green-blue ramp (ColorBrewer YlGnBu, colour-blind
+  // safe), light to dark. Countries without sites are not filled.
   const RAMP = [
-    { below: 500, fill: "#d9d9d9", label: "< 500" },
-    { below: 2000, fill: "#a6a6a6", label: "< 2 000" },
-    { below: 10000, fill: "#595959", label: "< 10 000" },
-    { below: Infinity, fill: "#000", label: "≥ 10 000" },
+    { below: 500, fill: "#c7e9b4", label: "< 500" },
+    { below: 2000, fill: "#7fcdbb", label: "< 2 000" },
+    { below: 10000, fill: "#1d91c0", label: "< 10 000" },
+    { below: Infinity, fill: "#253494", label: "≥ 10 000" },
   ];
-  const rampFill = (mw) => (mw <= 0 ? "#fff" : RAMP.find((step) => mw < step.below).fill);
+  const rampFill = (mw) => RAMP.find((step) => mw < step.below).fill;
 
   // Countries with sites, largest first: the same figures as the shading,
-  // as text. The grey steps are not 3:1 apart (WCAG 1.4.11), and the
+  // as text. Neighbouring steps are not all 3:1 apart (WCAG 1.4.11), and the
   // country tooltips need a mouse, so this table is the accessible version.
   let countryTotals = [];
   function countryTable() {
@@ -47,13 +50,14 @@
     );
   }
 
-  const choroplethLegend = L.control({ position: "bottomright" });
+  // Bottom left: the Layers box fills the right-hand side on shorter screens.
+  const choroplethLegend = L.control({ position: "bottomleft" });
   choroplethLegend.onAdd = () => {
     const legend = el(
       "div",
       { class: "map-legend" },
       el("div", { class: "fw-bold" }, "Total MW per country"),
-      el("div", {}, el("span", { class: "ramp", style: "background:#fff" }), "0"),
+      el("div", {}, el("span", { class: "ramp", style: "background:transparent" }), "0 (not filled)"),
       RAMP.map((step) => el("div", {}, el("span", { class: "ramp", style: `background:${step.fill}` }), step.label)),
       countryTable(),
     );
@@ -79,7 +83,12 @@
         .sort((a, b) => b.total_mw - a.total_mw);
       L.geoJSON(data, {
         pane: "choropleth",
-        style: (f) => ({ fillColor: rampFill(f.properties.total_mw), fillOpacity: 0.75, color: "#000", weight: 0.5 }),
+        style: (f) => {
+          const mw = f.properties.total_mw;
+          return mw > 0
+            ? { className: "country-shape", fillColor: rampFill(mw), fillOpacity: 0.7, weight: 0.5 }
+            : { className: "country-shape", fillOpacity: 0, weight: 0.5 };
+        },
         onEachFeature: (f, layer) => {
           const p = f.properties;
           layer.bindTooltip(el("span", {}, `${p.name}: ${A.fmtMW(p.total_mw)} · ${p.site_count} sites`), { sticky: true });
@@ -97,7 +106,7 @@
   function drawLinks() {
     linksLayer.clearLayers();
     const links = A.sites.map((f) => f.properties.nearest_link).filter(Boolean);
-    L.geoJSON(links, { style: { color: "#555", weight: 1 }, interactive: false }).addTo(linksLayer);
+    L.geoJSON(links, { style: { className: "link-line", weight: 1 }, interactive: false }).addTo(linksLayer);
   }
   function toggleLinks(on) {
     if (on) {
@@ -131,6 +140,7 @@
     "details",
     { class: "map-toggles" },
     el("summary", {}, "Layers"),
+    basemapChoice(),
     checkbox("toggle-choropleth", "Choropleth (MW)", "Shades countries by total IT power.", toggleChoropleth),
     checkbox("toggle-links", "Cluster links", "Joins each site to its nearest other site.", toggleLinks),
     sizeLegend,
@@ -150,7 +160,58 @@
     if (phone.matches) layersBox.open = false;
   });
 
-  /** "Circles sized by …" with three nested reference circles. */
+  // ---- Basemap ----------------------------------------------------------
+  // Standard (colour) by default, Dark in dark mode, until the user picks
+  // one; the pick is remembered.
+
+  const BASEMAP_KEY = "aidcm.basemap";
+  function chosenBasemap() {
+    try {
+      const name = localStorage.getItem(BASEMAP_KEY);
+      return name in A.BASEMAPS ? name : null;
+    } catch {
+      return null;
+    }
+  }
+  const themeBasemap = () => (document.documentElement.dataset.bsTheme === "dark" ? "dark" : "standard");
+
+  function showBasemap(name) {
+    A.setBasemap(name);
+    for (const radio of layersBox.querySelectorAll("input[name='basemap']")) radio.checked = radio.value === name;
+  }
+
+  function basemapChoice() {
+    return el(
+      "fieldset",
+      { class: "basemap-choice" },
+      el("legend", {}, "Basemap"),
+      el("div", { class: "basemap-options" }, Object.entries(A.BASEMAPS).map(([name, label]) =>
+        el(
+          "div",
+          { class: "form-check" },
+          el("input", {
+            class: "form-check-input", type: "radio", name: "basemap", id: `basemap-${name}`, value: name,
+            onchange: () => {
+              try {
+                localStorage.setItem(BASEMAP_KEY, name);
+              } catch {
+                /* private mode: the choice lasts until the page is closed */
+              }
+              A.setBasemap(name);
+            },
+          }),
+          el("label", { class: "form-check-label", for: `basemap-${name}` }, label),
+        ),
+      )),
+    );
+  }
+
+  showBasemap(chosenBasemap() || themeBasemap());
+  document.addEventListener("aidc:themechange", () => {
+    if (!chosenBasemap()) showBasemap(themeBasemap());
+  });
+
+  /** "Circles sized by …": three nested reference circles, then the colour steps. */
   function renderSizeLegend() {
     const metric = A.SIZES[A.sizeMetric()];
     const size = A.MAX_RADIUS * 2 + 2;
@@ -162,8 +223,8 @@
         const r = A.radiusFor(value);
         const top = size - 1 - 2 * r;
         const labelY = Math.max(top, i * 12) + 4;
-        return `<circle cx="${size / 2}" cy="${size - 1 - r}" r="${r}" fill="none" stroke="#000"/>` +
-          `<line x1="${size / 2}" y1="${top}" x2="${labelX - 2}" y2="${labelY - 4}" stroke="#555" stroke-width="0.75"/>` +
+        return `<circle cx="${size / 2}" cy="${size - 1 - r}" r="${r}" fill="none" stroke="currentColor"/>` +
+          `<line x1="${size / 2}" y1="${top}" x2="${labelX - 2}" y2="${labelY - 4}" stroke-width="0.75"/>` +
           `<text x="${labelX}" y="${labelY}">${metric.short(value)}</text>`;
       })
       .join("");
@@ -172,11 +233,25 @@
     svg.setAttribute("height", size);
     svg.setAttribute("aria-hidden", "true");
     svg.innerHTML = circles; // built only from the constants above
+    // Colour steps, split at the same three values: "< 100", "100–500", …
+    const [high, middle, low] = metric.legend.map(metric.short);
+    const steps = [
+      [A.SITE_COLOURS[0], `< ${low}`],
+      [A.SITE_COLOURS[1], `${low}–${middle}`],
+      [A.SITE_COLOURS[2], `${middle}–${high}`],
+      [A.SITE_COLOURS[3], `≥ ${high}`],
+      [A.NOT_RUNNING_COLOUR, "Not yet operational"],
+    ];
     sizeLegend.replaceChildren(
-      el("div", { class: "legend-intro" }, "Circles sized by"),
+      el("div", { class: "legend-intro" }, "Circles sized and coloured by"),
       el("div", { class: "fw-bold" }, metric.title),
       svg,
       el("div", { class: "visually-hidden" }, `Reference sizes: ${metric.legend.map(metric.format).join(", ")}.`),
+      el(
+        "div",
+        { class: "colour-steps", "aria-hidden": "true" },
+        steps.map(([colour, label]) => [el("span", { class: "swatch", style: `background:${colour}` }), el("span", {}, label)]),
+      ),
     );
   }
 

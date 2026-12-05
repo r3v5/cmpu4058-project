@@ -1,59 +1,132 @@
-/* Black and white theme on top of Bootstrap 5. Greys only for borders (#ddd)
-   and muted text (#555, 7.5:1 on white). The one colour is the navy of the
-   site circles and clusters (#13294b: 13:1 against the light map, WCAG
-   1.4.11); a white outline separates overlapping circles and keeps them
-   visible on the darkest choropleth shade. Cluster counts are white (14:1). */
+/* Theme on top of Bootstrap 5.3: a deep teal brand colour, an amber accent,
+   tinted surfaces and rounded cards, in light and dark mode
+   (data-bs-theme on <html>, set by theme.js).
+
+   Every colour below is a token (--app-*), defined once per mode, so a
+   component never names a colour itself. Contrast (WCAG AA):
+   - text on its background 7:1 or more, muted text 4.5:1 or more;
+   - buttons: white on teal 7.6:1 (light), near-black on light teal 9:1 (dark);
+   - focus outlines and borders of controls 3:1 or more (WCAG 1.4.11).
+   Site circles have an outline in --app-site-stroke, so a circle stands out
+   from the map whatever its fill colour. */
 
 :root,
 [data-bs-theme="light"] {
-  --bs-body-font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --bs-body-color: #000;
-  --bs-body-color-rgb: 0, 0, 0;
-  --bs-body-bg: #fff;
-  --bs-emphasis-color: #000;
-  --bs-secondary-color: #555;
-  --bs-primary: #000;
-  --bs-primary-rgb: 0, 0, 0;
-  --bs-link-color: #000;
-  --bs-link-color-rgb: 0, 0, 0;
-  --bs-link-hover-color: #000;
-  --bs-link-hover-color-rgb: 0, 0, 0;
-  --bs-border-color: #ddd;
-  --bs-border-radius: 0;
-  --bs-border-radius-sm: 0;
-  --bs-border-radius-lg: 0;
-  --bs-border-radius-xl: 0;
-  --bs-border-radius-xxl: 0;
-  --bs-focus-ring-color: #000;
+  --app-ink: #1b2627;
+  --app-ink-rgb: 27, 38, 39;
+  --app-muted: #4a5859;
+  --app-bg: #ffffff;
+  --app-surface: #ffffff;
+  --app-surface-2: #eef4f4;
+  --app-hover: #e1ecec;
+  --app-border: #c9d6d6;
+  --app-control-border: #5c6f70;
+  --app-primary: #0f5e63;
+  --app-primary-hover: #0b4a4e;
+  --app-on-primary: #ffffff;
+  --app-accent: #f2a900;
+  --app-on-accent: #1b2627;
+  --app-header-bg: #0f5e63;
+  --app-header-ink: #ffffff;
+  --app-site-stroke: #1b2627;
+  --app-shadow: 0 2px 10px rgba(15, 40, 42, .18);
+  --app-radius: .5rem;
 }
 
-.text-secondary { color: #555 !important; }
+[data-bs-theme="dark"] {
+  --app-ink: #e6efef;
+  --app-ink-rgb: 230, 239, 239;
+  --app-muted: #a7b9ba;
+  --app-bg: #0e1616;
+  --app-surface: #152020;
+  --app-surface-2: #1c2b2b;
+  --app-hover: #243737;
+  --app-border: #2f4545;
+  --app-control-border: #8aa1a2;
+  --app-primary: #5cc8cc;
+  --app-primary-hover: #84d8db;
+  --app-on-primary: #0e1616;
+  --app-accent: #f2b632;
+  --app-on-accent: #0e1616;
+  --app-header-bg: #152020;
+  --app-header-ink: #e6efef;
+  --app-site-stroke: #ffffff;
+  --app-shadow: 0 2px 12px rgba(0, 0, 0, .5);
+}
 
-/* No shadows anywhere; a 2 px black outline is the focus indicator. */
+/* Bootstrap's own variables, from the tokens. */
+:root,
+[data-bs-theme="light"],
+[data-bs-theme="dark"] {
+  --bs-body-font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --bs-body-color: var(--app-ink);
+  --bs-body-color-rgb: var(--app-ink-rgb);
+  --bs-body-bg: var(--app-bg);
+  --bs-emphasis-color: var(--app-ink);
+  --bs-secondary-color: var(--app-muted);
+  --bs-tertiary-bg: var(--app-surface-2);
+  --bs-link-color: var(--app-primary);
+  --bs-link-hover-color: var(--app-primary-hover);
+  --bs-border-color: var(--app-border);
+  --bs-border-radius: var(--app-radius);
+  --bs-border-radius-sm: .375rem;
+  --bs-border-radius-lg: .75rem;
+  --bs-focus-ring-color: var(--app-primary);
+}
+body { background: var(--app-bg); color: var(--app-ink); }
+
+.text-secondary { color: var(--app-muted) !important; }
+
+/* No glow on focus; a 2 px outline in the brand colour is the focus indicator. */
 .btn, .form-control, .form-select, .form-check-input, .nav-link, .btn-close { box-shadow: none !important; }
-:focus-visible { outline: 2px solid #000 !important; outline-offset: 2px; }
-.btn-dark:focus-visible { outline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--app-primary) !important; outline-offset: 2px; }
+.btn-primary:focus-visible { outline-offset: 3px; }
 
-.form-control:focus, .form-select:focus, .form-check-input:focus { border-color: #000; }
-.form-control, .form-select { border-color: #555; }
-.form-check-input:checked { background-color: #000; border-color: #000; }
+.form-control, .form-select { border-color: var(--app-control-border); background-color: var(--app-surface); color: var(--app-ink); }
+.form-control:focus, .form-select:focus, .form-check-input:focus { border-color: var(--app-primary); }
+.form-check-input { border-color: var(--app-control-border); background-color: var(--app-surface); }
+.form-check-input:checked { background-color: var(--app-primary); border-color: var(--app-primary); }
+.dropdown-menu { --bs-dropdown-bg: var(--app-surface); --bs-dropdown-color: var(--app-ink); }
 
 /* Touch targets of at least 44 x 44 px. */
 .btn, .form-control, .form-select, .nav-link { min-height: 44px; }
 .btn-sm { min-height: 44px; padding-inline: .75rem; display: inline-flex; align-items: center; justify-content: center; }
-.btn-dark { --bs-btn-bg: #000; --bs-btn-border-color: #000; --bs-btn-hover-bg: #333; --bs-btn-hover-border-color: #333; --bs-btn-active-bg: #000; }
+.btn-primary {
+  --bs-btn-color: var(--app-on-primary); --bs-btn-bg: var(--app-primary); --bs-btn-border-color: var(--app-primary);
+  --bs-btn-hover-color: var(--app-on-primary); --bs-btn-hover-bg: var(--app-primary-hover); --bs-btn-hover-border-color: var(--app-primary-hover);
+  --bs-btn-active-color: var(--app-on-primary); --bs-btn-active-bg: var(--app-primary-hover); --bs-btn-active-border-color: var(--app-primary-hover);
+  --bs-btn-disabled-color: var(--app-on-primary); --bs-btn-disabled-bg: var(--app-primary); --bs-btn-disabled-border-color: var(--app-primary);
+}
+.btn-outline-primary {
+  --bs-btn-color: var(--app-primary); --bs-btn-border-color: var(--app-primary);
+  --bs-btn-hover-color: var(--app-on-primary); --bs-btn-hover-bg: var(--app-primary); --bs-btn-hover-border-color: var(--app-primary);
+  --bs-btn-active-color: var(--app-on-primary); --bs-btn-active-bg: var(--app-primary); --bs-btn-active-border-color: var(--app-primary);
+  --bs-btn-disabled-color: var(--app-primary); --bs-btn-disabled-border-color: var(--app-primary);
+}
 .btn-close { width: 1em; height: 1em; padding: 14px; box-sizing: content-box; opacity: 1; }
+[data-bs-theme="dark"] .btn-close { filter: invert(1) grayscale(100%) brightness(200%); }
 
 /* Field errors: thick border plus an icon and text, never colour alone. */
-.form-control[aria-invalid="true"], .form-select[aria-invalid="true"] { border: 3px solid #000; }
+.form-control[aria-invalid="true"], .form-select[aria-invalid="true"] { border: 3px solid var(--app-ink); }
 .field-error { font-size: .875rem; margin-top: .25rem; font-weight: 600; }
-.alert-app { border: 2px solid #000; background: #fff; color: #000; }
+.alert-app { border: 2px solid var(--app-ink); background: var(--app-surface); color: var(--app-ink); box-shadow: var(--app-shadow); }
 
-.skip-link { position: absolute; left: .5rem; top: .5rem; z-index: 2000; background: #fff; padding: .5rem 1rem; border: 2px solid #000; }
-.app-header { border-bottom: 1px solid #000; background: #fff; }
+.skip-link { position: absolute; left: .5rem; top: .5rem; z-index: 2000; background: var(--app-surface); color: var(--app-ink); padding: .5rem 1rem; border: 2px solid var(--app-ink); }
+
+/* Navbar in the brand colour (light mode) or a dark surface (dark mode). */
+.app-header { background: var(--app-header-bg); color: var(--app-header-ink); }
+.app-header .navbar-brand, .app-header .navbar-brand:hover { color: var(--app-header-ink); }
+.app-header :focus-visible { outline-color: var(--app-header-ink) !important; }
 .navbar-brand { letter-spacing: .04em; font-size: 1rem; }
+.app-header .btn-outline-light { --bs-btn-color: var(--app-header-ink); --bs-btn-border-color: var(--app-header-ink); --bs-btn-hover-color: var(--app-header-bg); --bs-btn-hover-bg: var(--app-header-ink); --bs-btn-active-color: var(--app-header-bg); --bs-btn-active-bg: var(--app-header-ink); }
+.app-header .btn-light { --bs-btn-color: var(--app-header-bg); --bs-btn-bg: var(--app-header-ink); --bs-btn-border-color: var(--app-header-ink); --bs-btn-hover-color: var(--app-header-bg); --bs-btn-hover-bg: var(--app-surface-2); --bs-btn-hover-border-color: var(--app-surface-2); }
+/* The dark mode button shows the mode it switches to. */
+.theme-toggle { min-width: 44px; justify-content: center; }
+.theme-icon::before { content: "☾"; font-size: 1.1rem; line-height: 1; }
+[data-bs-theme="dark"] .theme-icon::before { content: "☀"; }
 
-.auth-page { max-width: 24rem; margin: 3rem auto; padding: 0 1rem; }
+.auth-page { max-width: 24rem; margin: 3rem auto; padding: 1.5rem; background: var(--app-surface); border: 1px solid var(--app-border); border-radius: var(--app-radius); box-shadow: var(--app-shadow); }
+@media (max-width: 575.98px) { .auth-page { margin: 1rem; } }
 
 /* ---- Map page --------------------------------------------------------- */
 
@@ -67,33 +140,32 @@
 /* Toolbar above the map: search, Filter dropdown, size toggles, count. */
 .map-toolbar {
   display: flex; flex-wrap: wrap; align-items: center; gap: .5rem;
-  padding: .5rem .75rem; border-bottom: 1px solid #ddd; background: #fff;
+  padding: .5rem .75rem; border-bottom: 1px solid var(--app-border); background: var(--app-surface-2);
 }
 .toolbar-search { position: relative; flex: 1 1 16rem; min-width: 0; }
 .toolbar-search .form-control { padding-left: 2.25rem; }
-.search-icon { position: absolute; left: .75rem; top: 50%; transform: translateY(-50%); color: #555; pointer-events: none; }
+.search-icon { position: absolute; left: .75rem; top: 50%; transform: translateY(-50%); color: var(--app-muted); pointer-events: none; }
 .toolbar-button { display: inline-flex; align-items: center; gap: .4rem; }
-.filter-count:not(:empty) { background: #000; color: #fff; padding: 0 .4rem; font-size: .8rem; font-weight: 700; }
-.btn-outline-dark:hover .filter-count, .btn-outline-dark.show .filter-count { background: #fff; color: #000; }
+.filter-count:not(:empty) { background: var(--app-accent); color: var(--app-on-accent); border-radius: 999px; padding: 0 .45rem; font-size: .8rem; font-weight: 700; }
 /* Above the Leaflet controls (z-index 1000) and the map hint. */
-.filter-menu { width: min(22rem, calc(100vw - 1.5rem)); border: 1px solid #000; z-index: 1100; }
-/* map.js sets max-height to the space below the button. */
+.filter-menu { width: min(22rem, calc(100vw - 1.5rem)); border: 1px solid var(--app-border); box-shadow: var(--app-shadow); z-index: 1100; }
+/* filters.js sets max-height to the space below the button. */
 .filter-menu, .help-menu { overflow-y: auto; overscroll-behavior: contain; }
 .in-view-check { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: .5rem; min-height: 44px; padding-left: 0; }
-.in-view-check .form-check-input { float: none; margin: 0; width: 1.5rem; height: 1.5rem; border-color: #000; }
+.in-view-check .form-check-input { float: none; margin: 0; width: 1.5rem; height: 1.5rem; }
 .in-view-check .form-text { grid-column: 2; margin-top: 0; }
 .size-toggle { display: flex; gap: .5rem; }
-.btn-size { display: inline-flex; align-items: center; background: #ececec; border: 0; color: #000; font-weight: 500; }
-.btn-size:hover { background: #ddd; color: #000; }
-.btn-check:checked + .btn-size { background: #000; color: #fff; }
-.btn-check:focus-visible + .btn-size { outline: 2px solid #000; outline-offset: 2px; }
-.toolbar-count { color: #555; font-weight: 600; white-space: nowrap; }
+.btn-size { display: inline-flex; align-items: center; background: var(--app-surface); border: 1px solid var(--app-border); color: var(--app-ink); font-weight: 500; }
+.btn-size:hover { background: var(--app-hover); color: var(--app-ink); border-color: var(--app-border); }
+.btn-check:checked + .btn-size { background: var(--app-primary); border-color: var(--app-primary); color: var(--app-on-primary); }
+.btn-check:focus-visible + .btn-size { outline: 2px solid var(--app-primary); outline-offset: 2px; }
+.toolbar-count { color: var(--app-muted); font-weight: 600; white-space: nowrap; }
 /* Active filter chips: a row under the toolbar, only while filters are on. */
 .filter-chips { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; }
 .filter-chips[hidden] { display: none; }
-.filter-chip { gap: .375rem; border: 1px solid #000; border-radius: 999px; background: #fff; color: #000; font-weight: 500; white-space: nowrap; }
-.filter-chip:hover { background: #000; color: #fff; }
-.filter-chips-clear { color: #000; text-decoration: underline; }
+.filter-chip { gap: .375rem; border: 1px solid var(--app-primary); border-radius: 999px; background: var(--app-surface); color: var(--app-primary); font-weight: 500; white-space: nowrap; }
+.filter-chip:hover { background: var(--app-primary); color: var(--app-on-primary); }
+.filter-chips-clear { color: var(--app-primary); text-decoration: underline; }
 .label-short { display: none; }
 @media (max-width: 575.98px) {
   /* Portrait phones: search on its own row, then Filter, size toggles and ⓘ. */
@@ -101,7 +173,7 @@
 }
 @media (max-width: 575.98px) {
   /* Phones: "AI DATA CENTERS" on two short lines, so the navbar stays one
-     row next to Admin and Log out. */
+     row next to the dark mode button, Admin and Log out. */
   .app-header .navbar { flex-wrap: nowrap; }
   .app-header .navbar-brand { white-space: normal; max-width: 5.5rem; font-size: .95rem; line-height: 1.1; padding-block: 0; }
   .app-header .btn-sm { white-space: nowrap; }
@@ -141,8 +213,8 @@
 #map { position: absolute; inset: 0; }
 /* Inside the map edge, so the page edge never clips the focus ring. */
 #map:focus-visible { outline-offset: -3px; }
-/* A focused site circle gets a thick black ring instead of a box outline. */
-#map path.leaflet-interactive:focus-visible { outline: none !important; stroke: #000; stroke-width: 4px; }
+/* A focused site circle gets a thick ring instead of a box outline. */
+#map path.leaflet-interactive:focus-visible { outline: none !important; stroke: var(--app-ink); stroke-width: 4px; }
 .cluster-icon:focus-visible { outline-offset: 1px; }
 
 /* Very short screens (e.g. a laptop zoomed to 400%: 320 x 256 px, WCAG
@@ -152,9 +224,10 @@
   .map-wrap { flex: 0 0 auto; height: 15rem; }
 }
 
-#sidebar .nav-link { color: #000; padding-inline: .5rem; }
-#sidebar .nav-tabs { --bs-nav-tabs-border-color: #000; --bs-nav-tabs-link-active-border-color: #000 #000 #fff; }
-#sidebar .nav-link.active { font-weight: 700; }
+#sidebar { background: var(--app-surface); color: var(--app-ink); }
+#sidebar .nav-link { color: var(--app-ink); padding-inline: .5rem; }
+#sidebar .nav-tabs { --bs-nav-tabs-border-color: var(--app-border); --bs-nav-tabs-link-active-color: var(--app-primary); --bs-nav-tabs-link-active-bg: var(--app-surface); --bs-nav-tabs-link-active-border-color: var(--app-border) var(--app-border) var(--app-surface); }
+#sidebar .nav-link.active { font-weight: 700; box-shadow: inset 0 -3px 0 var(--app-primary) !important; }
 
 .range-row { display: flex; align-items: center; gap: .5rem; }
 /* ⓘ hint buttons: a small circled "i"; the button itself stays 44 px. */
@@ -166,103 +239,131 @@
 .legend-help { display: flex; align-items: center; gap: .25rem; float: none; }
 .info-button {
   display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px;
-  margin: -12px 0; padding: 0; border: 0; background: none; color: #000;
+  margin: -12px 0; padding: 0; border: 0; background: none; color: var(--app-primary);
 }
-.info-button:focus-visible { outline: 2px solid #000; outline-offset: -6px; }
-.info-button[aria-expanded="true"] .info-icon { background: #000; color: #fff; }
-.help-text { margin-top: 0; margin-bottom: .5rem; color: #333; }
+.info-button:focus-visible { outline: 2px solid var(--app-primary); outline-offset: -6px; }
+.info-button[aria-expanded="true"] .info-icon { background: var(--app-primary); color: var(--app-on-primary); border-color: var(--app-primary); }
+.help-text { margin-top: 0; margin-bottom: .5rem; color: var(--app-muted); }
 .info-toggle { justify-content: center; min-width: 44px; padding-inline: .5rem; }
-.help-menu { width: min(24rem, calc(100vw - 1.5rem)); border: 1px solid #000; z-index: 1100; }
+.help-menu { width: min(24rem, calc(100vw - 1.5rem)); border: 1px solid var(--app-border); box-shadow: var(--app-shadow); z-index: 1100; }
 .help-menu dt { font-weight: 700; }
 .help-menu dd { margin-bottom: .5rem; }
 .range-row .form-control { min-width: 0; }
 
 
 .site-list { list-style: none; padding: 0; margin: 0; }
-.site-list li + li { border-top: 1px solid #ddd; }
+.site-list li + li { border-top: 1px solid var(--app-border); }
 .site-list button {
-  display: block; width: 100%; min-height: 44px; padding: .5rem .25rem;
-  text-align: left; background: none; border: 0; color: #000;
+  display: block; width: 100%; min-height: 44px; padding: .5rem .375rem;
+  text-align: left; background: none; border: 0; border-radius: var(--bs-border-radius-sm); color: var(--app-ink);
 }
-.site-list button:hover { background: #f2f2f2; }
-.site-list .detail { display: block; font-size: .875rem; color: #555; }
+.site-list button:hover { background: var(--app-hover); }
+.site-list .detail { display: block; font-size: .875rem; color: var(--app-muted); }
 ol.site-list { counter-reset: result; }
 ol.site-list li { counter-increment: result; }
-ol.site-list button::before { content: counter(result) "  "; font-weight: 700; }
+ol.site-list button::before { content: counter(result) "  "; font-weight: 700; color: var(--app-primary); }
 
 /* Desktop and tablet landscape: fixed sidebar beside the map. */
 @media (min-width: 992px) {
-  #sidebar { flex: 0 0 300px; width: 300px; display: flex; flex-direction: column; border-right: 1px solid #ddd; }
+  #sidebar { flex: 0 0 300px; width: 300px; display: flex; flex-direction: column; border-right: 1px solid var(--app-border); }
   #sidebar .offcanvas-body { display: block; flex: 1 1 auto; overflow-y: auto; padding: 1rem; }
 }
 /* Tablet portrait: wider panel. Mobile: the nearby search is a bottom sheet. */
 @media (min-width: 768px) and (max-width: 991.98px) {
   #sidebar.offcanvas-start, #sidebar.offcanvas-end { --bs-offcanvas-width: 360px; }
 }
-#sidebar.offcanvas-bottom { --bs-offcanvas-height: 60vh; }
+#sidebar.offcanvas-bottom { --bs-offcanvas-height: 60vh; border-top-left-radius: .75rem; border-top-right-radius: .75rem; }
 
-/* Leaflet: greyscale OpenStreetMap tiles, square plain popups, big controls. */
-.leaflet-tile-pane { filter: grayscale(1) contrast(1.1); }
-.leaflet-container { font: inherit; background: #fff; }
-.leaflet-container a { color: #000; }
-.leaflet-bar a, .leaflet-touch .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; border-radius: 0 !important; color: #000; }
-.leaflet-bar, .leaflet-touch .leaflet-bar { border: 1px solid #000; border-radius: 0; box-shadow: none; }
-.leaflet-popup-content-wrapper { border-radius: 0; border: 1px solid #000; box-shadow: none; }
-.leaflet-popup-tip { box-shadow: none; border: 1px solid #000; }
-.leaflet-container a.leaflet-popup-close-button { width: 44px; height: 44px; font-size: 24px; line-height: 44px; color: #000; }
+/* ---- Leaflet ---------------------------------------------------------- */
+
+/* Basemaps: one OpenStreetMap tile layer, shown in colour (Standard) or
+   darkened for dark mode. map.js sets data-basemap on the tile pane. */
+.leaflet-tile-pane[data-basemap="dark"] { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) saturate(.6); }
+.leaflet-container { font: inherit; background: var(--app-surface-2); }
+.leaflet-container a { color: var(--app-primary); }
+.leaflet-bar, .leaflet-touch .leaflet-bar { border: 1px solid var(--app-border); border-radius: var(--app-radius); box-shadow: var(--app-shadow); overflow: hidden; }
+.leaflet-bar a, .leaflet-touch .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; border-radius: 0 !important; color: var(--app-ink); background: var(--app-surface); border-bottom-color: var(--app-border); }
+.leaflet-bar a:hover { background: var(--app-hover); }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--app-surface); color: var(--app-ink); box-shadow: var(--app-shadow); }
+.leaflet-popup-content-wrapper { border-radius: var(--app-radius); border: 1px solid var(--app-border); }
+.leaflet-container a.leaflet-popup-close-button { width: 44px; height: 44px; font-size: 24px; line-height: 44px; color: var(--app-ink); }
 .leaflet-control-attribution { font-size: .75rem; }
+.leaflet-container .leaflet-control-attribution { background: var(--app-surface); color: var(--app-muted); opacity: .9; }
+.leaflet-tooltip { background: var(--app-surface); color: var(--app-ink); border-color: var(--app-border); }
 
-.site-popup h2 { margin: 0 2rem .5rem 0; padding-bottom: .25rem; border-bottom: 1px solid #000; }
+.site-popup h2 { margin: 0 2rem .5rem 0; padding-bottom: .25rem; border-bottom: 2px solid var(--app-primary); }
 .site-popup dl { display: grid; grid-template-columns: auto 1fr; gap: .125rem .75rem; margin: 0; }
-.site-popup dt { font-weight: 400; color: #555; }
+.site-popup dt { font-weight: 400; color: var(--app-muted); }
 .site-popup dd { margin: 0; }
 .point-popup { display: grid; gap: .375rem; min-width: 12rem; }
 .point-popup h2 { margin: 0 2rem .25rem 0; }
 
+/* Shapes drawn on the map. Their colours come from these classes (CSS wins
+   over the SVG attributes Leaflet writes), so they follow the theme. The
+   fill of a site circle and a country is its data colour, set in JS. */
+.site-circle { stroke: var(--app-site-stroke); }
+.country-shape { stroke: var(--app-ink); }
+.link-line { stroke: var(--app-muted); }
+.result-line, .result-outline { stroke: var(--app-ink); }
+.result-area { stroke: var(--app-ink); fill: var(--app-ink); }
+
 .cluster-icon {
   display: flex; align-items: center; justify-content: center;
-  background: #13294b; color: #fff; border: 2px solid #fff; border-radius: 50%;
-  box-shadow: 0 0 0 1px #13294b;
+  background: var(--app-primary); color: var(--app-on-primary); border: 2px solid var(--app-surface); border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--app-primary), var(--app-shadow);
   font-weight: 700; font-size: .8rem;
 }
 .value-tooltip {
-  border: 1px solid #000; border-radius: 0; box-shadow: none;
+  border: 1px solid var(--app-border); border-radius: var(--bs-border-radius-sm); box-shadow: var(--app-shadow);
   font-weight: 700; font-size: .95rem; padding: .2rem .5rem;
 }
-.size-legend { text-align: center; border-top: 1px solid #ddd; padding: .5rem 0; }
+.size-legend { text-align: center; border-top: 1px solid var(--app-border); padding: .5rem 0; }
 .map-toggles[open] { max-height: calc(100% - 1rem); overflow-y: auto; }
-.size-legend svg { display: block; margin: .25rem auto 0; overflow: visible; }
-.size-legend text { font-size: 11px; }
-.query-point { color: #000; font-size: 24px; font-weight: 700; line-height: 24px; text-align: center; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+.size-legend svg { display: block; margin: .25rem auto 0; overflow: visible; color: var(--app-ink); }
+.size-legend text { font-size: 11px; fill: var(--app-ink); }
+.size-legend line { stroke: var(--app-muted); }
+/* Colour steps under the size circles: one swatch and label per step. */
+.colour-steps { display: grid; grid-template-columns: auto 1fr; gap: .125rem .375rem; margin-top: .375rem; text-align: left; font-size: .75rem; }
+.colour-steps .swatch { width: .9rem; height: .9rem; border-radius: 50%; border: 1px solid var(--app-site-stroke); align-self: center; }
+.query-point { color: var(--app-ink); font-size: 24px; font-weight: 700; line-height: 24px; text-align: center; text-shadow: 0 0 3px var(--app-surface), 0 0 3px var(--app-surface); }
 
 .map-panel, .map-legend, .map-toggles {
-  background: #fff; border: 1px solid #000; padding: .5rem .75rem; font-size: .875rem;
+  background: var(--app-surface); color: var(--app-ink); border: 1px solid var(--app-border); border-radius: var(--app-radius);
+  box-shadow: var(--app-shadow); padding: .5rem .75rem; font-size: .875rem;
 }
 .map-toggles { padding-block: 0; }
 .map-toggles summary {
   display: flex; align-items: center; min-height: 44px; font-weight: 600; cursor: pointer; list-style-position: inside;
 }
-.map-toggles summary:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
-.map-toggles[open] summary { border-bottom: 1px solid #ddd; }
+.map-toggles summary:focus-visible { outline: 2px solid var(--app-primary); outline-offset: 2px; }
+.map-toggles[open] summary { border-bottom: 1px solid var(--app-border); }
 /* One-line description under each layer checkbox; the box stays narrow. */
 .map-toggles { max-width: 13rem; }
 .map-toggles .form-check { flex-wrap: wrap; }
-.layer-help { flex: 0 0 100%; padding-left: 2rem; margin-top: -.5rem; padding-bottom: .375rem; font-size: .75rem; color: #555; }
+.layer-help { flex: 0 0 100%; padding-left: 2rem; margin-top: -.5rem; padding-bottom: .375rem; font-size: .75rem; color: var(--app-muted); }
 .map-toggles .form-check { display: flex; align-items: center; gap: .5rem; min-height: 44px; margin: 0; padding: 0; }
-.map-toggles .form-check-input { float: none; margin: 0; width: 1.5rem; height: 1.5rem; border-color: #000; }
+.map-toggles .form-check-input { float: none; margin: 0; width: 1.5rem; height: 1.5rem; }
+/* Basemap choice at the top of the Layers box. */
+.basemap-choice { border-bottom: 1px solid var(--app-border); padding-bottom: .25rem; margin-bottom: .25rem; }
+.basemap-choice legend { float: none; font-size: .875rem; font-weight: 600; margin: .375rem 0 0; }
+/* The basemaps on one row, so the box stays short. */
+.basemap-options { display: flex; flex-wrap: wrap; column-gap: .625rem; }
+.basemap-choice .form-check { gap: .25rem; min-height: 44px; }
+.basemap-choice .form-check-input { width: 1.25rem; height: 1.25rem; }
 /* "Show as table" under the choropleth legend. */
 .legend-table summary { display: flex; align-items: center; min-height: 44px; font-weight: 600; cursor: pointer; list-style-position: inside; }
 .legend-table-scroll { max-height: 12rem; overflow-y: auto; }
 .legend-table-scroll:focus-visible { outline-offset: -2px; }
-.legend-table table { font-size: .8rem; }
+.legend-table table { font-size: .8rem; --bs-table-bg: transparent; --bs-table-color: var(--app-ink); }
 .legend-table th, .legend-table td { padding: .125rem .375rem; }
-.ramp { display: inline-block; width: 1.25rem; height: .9rem; border: 1px solid #000; vertical-align: -2px; margin-right: .25rem; }
+.ramp { display: inline-block; width: 1.25rem; height: .9rem; border: 1px solid var(--app-ink); border-radius: 2px; vertical-align: -2px; margin-right: .25rem; }
 
 .map-alerts { position: absolute; top: .75rem; left: 4rem; right: 4rem; z-index: 1100; }
 .map-alerts .alert { margin-bottom: .5rem; }
 .map-hint, .map-loading, .map-empty {
   position: absolute; left: 50%; transform: translateX(-50%); z-index: 1000;
-  background: #fff; border: 1px solid #000; padding: .25rem .25rem .25rem .75rem;
+  background: var(--app-surface); color: var(--app-ink); border: 1px solid var(--app-border); border-radius: var(--app-radius);
+  box-shadow: var(--app-shadow); padding: .25rem .25rem .25rem .75rem;
   max-width: calc(100% - 8rem);
 }
 .map-hint { bottom: 3.5rem; display: flex; align-items: center; gap: .25rem; }
