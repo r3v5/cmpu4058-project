@@ -83,6 +83,10 @@ class AreaQuerySerializer(serializers.Serializer):
     MAX_VERTICES = 200
 
     area = serializers.JSONField(help_text="GeoJSON Polygon, longitude/latitude (WGS 84)")
+    km = serializers.FloatField(
+        min_value=0, max_value=AreaSearch.MAX_MARGIN_KM, default=0,
+        help_text="Also include sites within this distance of the area (0 = only inside)",
+    )
 
     def validate_area(self, value) -> Polygon:
         if not isinstance(value, dict) or value.get("type") != "Polygon":
@@ -107,15 +111,24 @@ class AreaQuerySerializer(serializers.Serializer):
 
 
 class AreaSearchSerializer(GeoFeatureModelSerializer):
-    """A saved area search: the polygon, its size and what was found then."""
+    """A saved area search: the polygon, its size and what was found then.
+
+    ``buffer`` is the area grown by ``margin_km`` (GeoJSON Polygon), or null
+    without a margin.
+    """
 
     area_km2 = serializers.SerializerMethodField()
+    buffer = serializers.SerializerMethodField()
 
     class Meta:
         model = AreaSearch
         geo_field = "area"
-        fields = ["id", "area_km2", "site_count", "total_mw", "created_at"]
+        fields = ["id", "area_km2", "margin_km", "buffer", "site_count", "total_mw", "created_at"]
 
     def get_area_km2(self, obj: AreaSearch) -> float:
         # area_size is annotated by spatial.with_area_km2.
         return round(obj.area_size.sq_km, 1)
+
+    def get_buffer(self, obj: AreaSearch) -> dict | None:
+        # search_area is annotated by spatial.with_search_area.
+        return json.loads(obj.search_area.geojson) if obj.margin_km else None

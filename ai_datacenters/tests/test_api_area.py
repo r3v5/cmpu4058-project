@@ -135,3 +135,54 @@ def test_token_post_needs_no_csrf_token(demo_user, sites):
 
 def _geos(geojson):
     return GEOSGeometry(json.dumps(geojson), srid=4326)
+
+
+# --- Margin around the area (ST_Buffer on geography) --------------------
+
+def test_margin_includes_sites_near_the_area(demo_client, sites, make_dc):
+    # D is 0.5 degrees (~55.6 km) east of the square's edge at longitude 2.
+    make_dc("D", 2.5, 1.0, power_mw=50)
+    without = demo_client.post(URL, {"area": SQUARE}, format="json").json()
+    assert "D" not in names(without["sites"])
+    near = demo_client.post(URL, {"area": SQUARE, "km": 50}, format="json").json()
+    assert "D" not in names(near["sites"])  # 55.6 km away
+    wider = demo_client.post(URL, {"area": SQUARE, "km": 60}, format="json").json()
+    assert names(wider["sites"]) == ["B", "A", "D"]
+    assert wider["summary"]["site_count"] == 3
+
+
+def test_margin_buffer_is_returned_and_saved(demo_client, sites):
+    data = demo_client.post(URL, {"area": SQUARE, "km": 100}, format="json").json()
+    props = data["search"]["properties"]
+    assert props["margin_km"] == 100
+    assert props["buffer"]["type"] == "Polygon"
+    # The buffer reaches ~100 km (~0.9 degrees) past each edge of the square.
+    xs = [x for x, _ in props["buffer"]["coordinates"][0]]
+    assert min(xs) == pytest.approx(-0.9, abs=0.05) and max(xs) == pytest.approx(2.9, abs=0.05)
+    assert props["area_km2"] == pytest.approx(49_000, rel=0.01)  # the drawn area, not the buffer
+    assert AreaSearch.objects.get().margin_km == 100
+
+
+def test_saved_search_keeps_its_margin_when_run_again(demo_client, sites, make_dc):
+    make_dc("D", 2.5, 1.0, power_mw=50)
+    search_id = demo_client.post(URL, {"area": SQUARE, "km": 60}, format="json").json()["search"]["id"]
+    assert "D" in names(demo_client.get(f"{URL}{search_id}/").json()["sites"])
+
+
+def test_no_margin_has_no_buffer(demo_client, sites):
+    props = demo_client.post(URL, {"area": SQUARE}, format="json").json()["search"]["properties"]
+    assert props["margin_km"] == 0 and props["buffer"] is None
+
+
+@pytest.mark.parametrize("km", [-1, 501, "far"])
+def test_bad_margin_is_a_400(demo_client, sites, km):
+    response = demo_client.post(URL, {"area": SQUARE, "km": km}, format="json")
+    assert response.status_code == 400
+    assert "km" in response.json()
+    assert AreaSearch.objects.count() == 0
+
+
+def test_bad_filter_saves_nothing(demo_client, sites):
+    response = demo_client.post(f"{URL}?mw_min=lots", {"area": SQUARE}, format="json")
+    assert response.status_code == 400
+    assert AreaSearch.objects.count() == 0

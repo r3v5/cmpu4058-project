@@ -3,6 +3,7 @@
 import json
 
 from django.contrib.gis.geos import Point
+from django.db import transaction
 from django.db.models import Max, Min
 from django_filters import MultipleChoiceFilter, NumberFilter
 from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
@@ -125,7 +126,7 @@ AreaResultSerializer = inline_serializer(
 
 class AreaSearchViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin,
                         viewsets.GenericViewSet):
-    """Search the sites inside an area drawn on the map.
+    """Search the sites inside an area drawn on the map, or near it.
 
     Every logged-in user may search; each sees only their own searches.
     POST runs a new search and saves it; GET on a saved search runs it again
@@ -139,10 +140,12 @@ class AreaSearchViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins.R
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):  # schema generation has no user
             return AreaSearch.objects.none()
-        return spatial.with_area_km2(AreaSearch.objects.filter(user=self.request.user))
+        mine = AreaSearch.objects.filter(user=self.request.user)
+        return spatial.with_area_km2(spatial.with_search_area(mine))
 
     def result(self, search: AreaSearch):
-        sites = spatial.datacenters_in_area(search.area, filtered_sites(self.request))
+        """The sites in the search area (with the margin) that match the filters."""
+        sites = spatial.datacenters_in_area(search.search_area, filtered_sites(self.request))
         return {
             "search": AreaSearchSerializer(search).data,
             "summary": spatial.site_totals(sites),
@@ -152,18 +155,27 @@ class AreaSearchViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins.R
     @extend_schema(request=AreaQuerySerializer, parameters=list_filter_parameters(),
                    responses={201: AreaResultSerializer})
     def create(self, request: Request):
-        """Body {"area": GeoJSON Polygon}: the sites inside it, and save the search.
+        """Body {"area": GeoJSON Polygon, "km": margin}: the sites inside it, and save the search.
 
-        Also takes the list filters in the query string.
+        With km > 0, also the sites within km of the area. Also takes the
+        list filters in the query string.
         """
         query = AreaQuerySerializer(data=request.data)
         query.is_valid(raise_exception=True)
-        area = query.validated_data["area"]
-        totals = spatial.site_totals(spatial.datacenters_in_area(area, filtered_sites(request)))
-        search = AreaSearch.objects.create(
-            user=request.user, area=area, site_count=totals["site_count"], total_mw=totals["total_mw"],
-        )
-        return Response(self.result(self.get_queryset().get(pk=search.pk)), status=status.HTTP_201_CREATED)
+        filtered_sites(request)  # a bad filter is a 400 before anything is saved
+        with transaction.atomic():
+            # Saved first: PostGIS grows the stored polygon by the margin.
+            created = AreaSearch.objects.create(
+                user=request.user, area=query.validated_data["area"], margin_km=query.validated_data["km"],
+                site_count=0, total_mw=0,
+            )
+            search = self.get_queryset().get(pk=created.pk)
+            data = self.result(search)
+            search.site_count = data["summary"]["site_count"]
+            search.total_mw = data["summary"]["total_mw"]
+            search.save(update_fields=["site_count", "total_mw"])
+        data["search"]["properties"].update(site_count=search.site_count, total_mw=search.total_mw)
+        return Response(data, status=status.HTTP_201_CREATED)
 
     @extend_schema(responses=AreaSearchSerializer(many=True))
     def list(self, request: Request):

@@ -194,3 +194,10 @@ def test_area_tab_offers_drawing_and_a_keyboard_alternative(logged_in):
     # Drawing needs a pointer; the visible map works as an area without one.
     assert '<button class="btn btn-outline-primary" type="button" id="area-from-view">Use map view as area</button>' in html
     assert "leaflet-draw@1.0.4/dist/leaflet.draw.js" in html and 'integrity="sha384-' in html
+
+
+def test_area_tab_has_a_labelled_margin_field(logged_in):
+    html = logged_in.get("/").content.decode()
+    assert '<label class="form-label mb-1" for="area-km">Also include sites within (km)</label>' in html
+    assert 'id="area-km" type="number" min="0" max="500"' in html
+    assert 'aria-describedby="area-km-help area-km-error"' in html

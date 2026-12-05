@@ -2,7 +2,7 @@
 
 PostgreSQL 16 with PostGIS 3.4. The schema is created by the Django
 migrations in `ai_datacenters/migrations/` (`0001_initial`,
-`0002_datacenter_h100e`, `0003_areasearch`). Every geometry is stored as `geometry` with SRID
+`0002_datacenter_h100e`, `0003_areasearch`, `0004_areasearch_margin_km`). Every geometry is stored as `geometry` with SRID
 4326 (longitude/latitude on WGS 84). Distances are measured on the
 ellipsoid at query time, so they are true ground distances in metres.
 
@@ -43,6 +43,7 @@ erDiagram
         bigint id PK
         int user_id FK "ON DELETE CASCADE"
         geometry area "Polygon, 4326, GiST"
+        float margin_km "0 to 500"
         int site_count ">= 0, at search time"
         float total_mw "at search time"
         timestamptz created_at
@@ -124,6 +125,7 @@ by `POST /api/area-searches/`; users only ever see their own rows.
 | `id` | `bigint` | no | Primary key |
 | `user_id` | `integer` | no | FK to `auth_user`, `ON DELETE CASCADE` |
 | `area` | `geometry(Polygon, 4326)` | no | Validated by `AreaQuerySerializer`: a valid polygon (edges do not cross), no holes, 3–200 corners, all within ±180 / ±90 |
+| `margin_km` | `double precision` | no | Also include sites within this distance of the area, 0–500, default 0 (`0004_areasearch_margin_km`) |
 | `site_count` | `integer` | no | Sites found when the search ran (with the search box and filters active then), `>= 0` |
 | `total_mw` | `double precision` | no | Their total IT power then |
 | `created_at` | `timestamptz` | no | Set by Django; rows are listed newest first |
@@ -205,6 +207,29 @@ as plain SQL to run in pgAdmin.
 | Containment (sites in country) | `datacenters_in(country)` | `GET /api/countries/at/` | `ST_Within(location, geom)` |
 | Spatial join + aggregate | `country_stats()` | `GET /api/countries/stats/` | Per-country subquery on `ST_Within`, `COUNT` / `SUM` |
 | Containment (sites in a drawn area) | `datacenters_in_area(area)` | `POST /api/area-searches/`, `GET /api/area-searches/{id}/` | `ST_Within(location, area)` (GiST index) |
+| Buffer (margin around a drawn area) | `with_search_area(searches)` with `GeographyBuffer` | `/api/area-searches/` with `km` | `ST_Buffer(area::geography, km × 1000)::geometry`, then `ST_Within(location, buffer)` |
 | Area on the spheroid | `with_area_km2(searches)` | `/api/area-searches/` | `ST_Area(area::geography)`: m² on WGS 84 (on `geometry` it would be square degrees) |
 | Bounding box | `in_bbox(queryset, bbox)` | `GET /api/datacenters/?bbox=` | `ST_Within(location, envelope)` |
 | Nearest other site (stored lines) | `recompute_nearest_links()` | after every save/delete | `ST_DistanceSpheroid` order, `ST_MakeLine`, `UPDATE` |
+
+### PostGIS functions used
+
+Each PostGIS function the app's SQL contains, taken from the queries Django
+sends (captured with `CaptureQueriesContext`), and what it does here.
+
+| PostGIS | Django (ORM) | Used by | Why this one |
+|---|---|---|---|
+| `ST_DistanceSpheroid` | `Distance(..., spheroid=True)`, `location__distance_lte=(..., "spheroid")` | nearest, radius search, nearest-site lines | Metres on the WGS 84 ellipsoid: correct anywhere on Earth, unlike degrees |
+| `ST_Within` | `location__within=` | radius search (box step), bounding box, sites in a country, choropleth, drawn areas | Point-in-polygon; its bounding-box test uses the GiST index |
+| `ST_Contains` | `geom__contains=` | country at a point, `DataCenter.save()` (country of a site) | Polygon-contains-point, from the country's side |
+| `ST_Buffer` on `geography` | `GeographyBuffer` (a `GeoFunc` declared in `spatial.py`) | margin around a drawn area | Grows the shape by metres, not degrees |
+| `ST_Area` on `geography` | `Area(Cast(area, geography))` | size of a drawn area | Square metres on the spheroid; on `geometry` it would be square degrees |
+| `::geography` cast | `Cast(..., PolygonField(geography=True))` | the two rows above | Switches PostGIS to measuring on the Earth |
+| GiST index | created by Django on every geometry column | every `ST_Within` / `ST_Contains` | Answers the bounding-box test without reading every row |
+
+The radius search circle is the one buffer made outside the database:
+`buffer_polygon()` builds it with GDAL in an azimuthal equidistant
+projection, because the circle must also work across the date line and
+around the poles, and the same polygon is sent back to draw on the map.
+`sql/spatial_queries.sql` also shows the KNN operator `<->` and
+`ST_MakeEnvelope`, which give the same results in plain SQL.

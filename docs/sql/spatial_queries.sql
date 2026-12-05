@@ -144,3 +144,14 @@ FROM ai_datacenters_areasearch s
 JOIN auth_user u ON u.id = s.user_id
 ORDER BY s.created_at DESC
 LIMIT 10;
+
+-- The same area with a 100 km margin (spatial.with_search_area): sites in
+-- the area or within 100 km of its edge. ST_Buffer on a geography grows
+-- the shape by metres on the Earth; on the geometry it would be degrees.
+WITH area AS (
+    SELECT ST_Buffer(ST_MakeEnvelope(-101, 34, -91, 40, 4326)::geography, 100 * 1000)::geometry AS geom
+)
+SELECT d.name, d.owner, d.power_mw
+FROM ai_datacenters_datacenter d, area
+WHERE ST_Within(d.location, area.geom)
+ORDER BY d.power_mw DESC, d.name;

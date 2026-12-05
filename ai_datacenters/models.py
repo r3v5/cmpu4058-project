@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.contrib.gis.db import models
 from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 
 
 class Country(models.Model):
@@ -100,10 +100,18 @@ class AreaSearch(models.Model):
     again. The totals are those at the time of the search, with the search
     box and filters that were active then. The size of the area is not
     stored: ``spatial.with_area_km2`` measures it on the spheroid.
+
+    ``margin_km`` widens the search to sites within that distance of the
+    area (``spatial.with_search_area`` buffers the polygon).
     """
+
+    MAX_MARGIN_KM = 500
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="area_searches")
     area = models.PolygonField(srid=4326)
+    margin_km = models.FloatField(
+        "margin (km)", default=0, validators=[MinValueValidator(0), MaxValueValidator(MAX_MARGIN_KM)]
+    )
     site_count = models.PositiveIntegerField()
     total_mw = models.FloatField("total power (MW)")
     created_at = models.DateTimeField(auto_now_add=True)

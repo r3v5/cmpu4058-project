@@ -1,5 +1,6 @@
 /* Area search: draw a shape or rectangle on the map (Leaflet.draw), or use
- * the map view, and list the sites inside it with their totals. Each new
+ * the map view, and list the sites inside it (or within a margin of it)
+ * with their totals. Each new
  * area is saved on the server; the user's recent areas can be shown again.
  * One area at a time: drawing a new one replaces the old one.
  */
@@ -17,6 +18,9 @@
     rectangle: { showArea: false, shapeOptions },
   };
   const drawn = L.featureGroup().addTo(map);
+  // The area grown by the margin; kept apart from "drawn" so the draw
+  // toolbar's edit and delete only touch the shape the user drew.
+  const marginLayer = L.layerGroup().addTo(map);
   map.addControl(
     new L.Control.Draw({
       position: "topleft",
@@ -59,8 +63,30 @@
 
   function showArea(layer) {
     drawn.clearLayers();
+    marginLayer.clearLayers();
     drawn.addLayer(layer);
   }
+
+  // ---- Margin -----------------------------------------------------------
+
+  const MAX_MARGIN = 500;
+  /** The margin in km, or null (with an error message) if it is not valid. */
+  function validMargin() {
+    const input = $("#area-km");
+    const error = $("#area-km-error");
+    const km = input.value === "" ? 0 : Number(input.value);
+    const ok = Number.isFinite(km) && km >= 0 && km <= MAX_MARGIN;
+    if (ok) input.removeAttribute("aria-invalid");
+    else input.setAttribute("aria-invalid", "true");
+    error.textContent = ok ? "" : `⚠ Enter a margin from 0 to ${MAX_MARGIN} km.`;
+    error.hidden = ok;
+    return ok ? km : null;
+  }
+  // A new margin searches the current shape again.
+  $("#area-km").addEventListener("change", () => {
+    if (validMargin() === null) return;
+    drawn.eachLayer((layer) => run(() => search(layer)));
+  });
 
   map.on("draw:created", (event) => {
     showArea(event.layer);
@@ -100,7 +126,14 @@
   // ---- Search and results ---------------------------------------------
 
   async function search(layer) {
-    const data = await A.api("/api/area-searches/", A.searchFilters(), { area: areaGeometry(layer) });
+    const km = validMargin();
+    if (km === null) {
+      bootstrap.Tab.getOrCreateInstance($("#tab-area")).show();
+      A.openPanel();
+      $("#area-km").focus();
+      return;
+    }
+    const data = await A.api("/api/area-searches/", A.searchFilters(), { area: areaGeometry(layer), km });
     showResults(data, { reveal: true });
     loadHistory();
   }
@@ -121,7 +154,13 @@
     const { site_count: count, total_mw: mw, total_cost_busd: cost } = data.summary;
     const filtered = A.searchFilters().toString() !== "";
     current = { id: data.search.id, filters: A.searchFilters().toString(), sites: data.sites.features };
-    $("#area-heading").textContent = `${count} ${count === 1 ? "site" : "sites"} in this area`;
+    marginLayer.clearLayers();
+    if (props.buffer) {
+      L.geoJSON(props.buffer, { style: { className: "result-margin", weight: 2, dashArray: "6 6", fillOpacity: 0.05 }, interactive: false })
+        .addTo(marginLayer);
+    }
+    const where = props.margin_km ? `in or within ${A.fmtKm(props.margin_km)} of this area` : "in this area";
+    $("#area-heading").textContent = `${count} ${count === 1 ? "site" : "sites"} ${where}`;
     $("#area-summary").textContent =
       `${A.fmtMW(mw)} · ${A.fmtCost(cost)} · area ${Math.round(props.area_km2).toLocaleString("en")} km²`;
     $("#area-note").hidden = !filtered;
@@ -142,6 +181,7 @@
   function clearArea() {
     current = null;
     drawn.clearLayers();
+    marginLayer.clearLayers();
     for (const id of ["#area-heading", "#area-summary", "#area-note", "#area-actions"]) $(id).hidden = true;
     $("#area-sites").replaceChildren();
   }
@@ -187,6 +227,7 @@
       ...(data.features.length
         ? data.features.map((f) => {
             const p = f.properties;
+            const margin = p.margin_km ? ` · +${A.fmtKm(p.margin_km)}` : "";
             return el(
               "li",
               {},
@@ -194,7 +235,7 @@
                 "button",
                 { type: "button", onclick: () => run(() => showSaved(f)) },
                 `${p.site_count} ${p.site_count === 1 ? "site" : "sites"} · ${A.fmtMW(p.total_mw)}`,
-                el("span", { class: "detail" }, `${Math.round(p.area_km2).toLocaleString("en")} km² · ${dateFormat.format(new Date(p.created_at))}`),
+                el("span", { class: "detail" }, `${Math.round(p.area_km2).toLocaleString("en")} km²${margin} · ${dateFormat.format(new Date(p.created_at))}`),
               ),
             );
           })
@@ -202,11 +243,14 @@
     );
   }
 
-  /** Draw a saved area again and list what is inside it now. */
+  /** Draw a saved area again (with its margin) and list what is in it now. */
   async function showSaved(feature) {
     const layer = L.geoJSON(feature, { style: shapeOptions }).getLayers()[0];
     showArea(layer);
-    map.fitBounds(layer.getBounds(), A.fitOptions);
+    $("#area-km").value = String(feature.properties.margin_km);
+    validMargin();
+    const outline = feature.properties.buffer ? L.geoJSON(feature.properties.buffer) : layer;
+    map.fitBounds(outline.getBounds(), A.fitOptions);
     await rerun(feature, { reveal: true });
   }
 

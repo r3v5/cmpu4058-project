@@ -1,12 +1,12 @@
 """Spatial queries, written with the GeoDjango ORM as in the labs."""
 
 from django.contrib.gis.db.models import PolygonField
-from django.contrib.gis.db.models.functions import Area, Distance
+from django.contrib.gis.db.models.functions import Area, Distance, GeoFunc
 from django.contrib.gis.gdal import OGRGeometry, SpatialReference
 from django.contrib.gis.geos import LineString, Point, Polygon
 from django.contrib.gis.measure import D
 from django.db.models import (
-    Count, Expression, F, Field, FloatField, Func, IntegerField, OuterRef, Q, QuerySet, Subquery, Sum,
+    Case, Count, Expression, F, Field, FloatField, Func, IntegerField, OuterRef, Q, QuerySet, Subquery, Sum, When,
 )
 from django.db.models.functions import Cast, Coalesce
 
@@ -203,6 +203,37 @@ def datacenters_in_area(area: Polygon, sites: QuerySet[DataCenter] | None = None
     """
     sites = DataCenter.objects.all() if sites is None else sites
     return sites.select_related("country").filter(location__within=area).order_by("-power_mw", "name")
+
+
+class GeographyBuffer(GeoFunc):
+    """ST_Buffer on a geography: grows a shape by a distance in metres.
+
+    Django has no Buffer function, so this declares one, like Django's own
+    GIS functions: the ORM writes ST_Buffer(<geography>, <metres>) with both
+    values passed as parameters, never pasted into the SQL.
+
+    On a geography the distance is metres on the Earth. PostGIS draws the
+    buffer in a projection that suits the shape's size and place, then
+    converts it back. ``buffer_polygon`` (the radius search circle) does the
+    same in Python with GDAL, because it also handles circles that cross the
+    date line or cover a pole, which a drawn area cannot do.
+    """
+
+    function = "ST_Buffer"
+    output_field = PolygonField(srid=4326, geography=True)
+
+
+def with_search_area(searches: QuerySet[AreaSearch]):
+    """Adds ``search_area``: the drawn area grown by its ``margin_km``.
+
+    With no margin it is the area itself (ST_Buffer by 0 m would still
+    reproject and slightly move the corners).
+    """
+    geography = PolygonField(srid=4326, geography=True)
+    grown = Cast(GeographyBuffer(Cast("area", geography), F("margin_km") * 1000), PolygonField(srid=4326))
+    return searches.annotate(
+        search_area=Case(When(margin_km=0, then=F("area")), default=grown, output_field=PolygonField(srid=4326))
+    )
 
 
 def with_area_km2(searches: QuerySet[AreaSearch]):

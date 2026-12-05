@@ -323,6 +323,7 @@ ol.site-list button::before { content: counter(result) "  "; font-weight: 700; c
 .link-line { stroke: var(--app-muted); }
 .result-line, .result-outline { stroke: var(--app-ink); }
 .result-area { stroke: var(--app-ink); fill: var(--app-ink); }
+.result-margin { stroke: var(--app-primary); fill: var(--app-primary); }
 
 .cluster-icon {
   display: flex; align-items: center; justify-content: center;
