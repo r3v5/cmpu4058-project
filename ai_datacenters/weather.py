@@ -64,14 +64,18 @@ def fetch_conditions(site: DataCenter):
     try:
         response = requests.get(CONDITIONS_URL, params=params, timeout=TIMEOUT_SECONDS)
         response.raise_for_status()
-        return response.json()["response"][0]["periods"][0]
+        period = response.json()["response"][0]["periods"][0]
+        temp_c = period.get("tempC")
+        if temp_c is not None and not isinstance(temp_c, (int, float)):
+            raise TypeError("tempC is not a number")
+        return period
     except requests.exceptions.HTTPError as error:
         if error.response is not None and error.response.status_code == 401:
             raise WeatherError("The weather service rejected this server's credentials.", 502) from None
         raise WeatherError("The weather service returned an error.", 502) from None
     except requests.exceptions.RequestException:
         raise WeatherError("The weather service did not respond. Try again later.", 502) from None
-    except (KeyError, IndexError, TypeError, ValueError):
+    except (KeyError, IndexError, TypeError, ValueError, AttributeError):
         raise WeatherError("The weather service sent an unexpected answer.", 502) from None
 
 
@@ -84,7 +88,9 @@ def current_weather(site: DataCenter):
     per 10 minutes. An in-memory cache would be one per process. Each hit and miss is logged
     with the site id only, never the credentials.
     """
-    key = f"weather:{site.pk}"
+    # The location is part of the key: after a site is moved, its old
+    # weather is not shown again.
+    key = f"weather:{site.pk}:{site.location.y:.4f},{site.location.x:.4f}"
     cached = cache.get(key)
     if cached is not None:
         logger.info("weather cache hit: site %s", site.pk)

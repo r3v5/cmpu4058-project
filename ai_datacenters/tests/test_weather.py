@@ -100,7 +100,10 @@ def test_weather_failures_are_502_without_the_secret(mock_get, demo_client, cred
     assert SECRET not in response.content.decode()
 
 
-@pytest.mark.parametrize("payload", [{"response": []}, {"error": "bad"}, {"response": [{"periods": []}]}])
+@pytest.mark.parametrize("payload", [
+    {"response": []}, {"error": "bad"}, {"response": [{"periods": []}]},
+    {"response": [{"periods": ["not an object"]}]}, {"response": [{"periods": [{"tempC": "warm"}]}]},
+])
 @patch("ai_datacenters.weather.requests.get")
 def test_unexpected_answer_is_a_502(mock_get, demo_client, credentials, site, payload):
     response = ok_response()
@@ -172,3 +175,14 @@ def test_failures_are_logged_without_the_secret(mock_get, demo_client, credentia
 def test_weather_uses_the_shared_database_cache(settings):
     # Every gunicorn worker and Azure replica reads the same table.
     assert settings.CACHES["default"]["BACKEND"] == "django.core.cache.backends.db.DatabaseCache"
+
+
+@patch("ai_datacenters.weather.requests.get")
+def test_moving_a_site_asks_for_the_weather_at_the_new_place(mock_get, demo_client, credentials, site):
+    mock_get.return_value = ok_response()
+    demo_client.get(url(site))
+    site.location.x = 1.5
+    site.save()
+    demo_client.get(url(site))
+    assert mock_get.call_count == 2
+    assert mock_get.call_args.kwargs["params"]["p"] == "2.0,1.5"

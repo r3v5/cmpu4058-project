@@ -90,12 +90,12 @@ def by_user(sites: QuerySet[DataCenter]):
     used by two organisations counts in full for both: the data does not
     say how a site is shared. Sites without users are left out.
     """
-    totals = defaultdict(lambda: {"site_count": 0, "total_mw": 0.0})
+    per_user = defaultdict(lambda: {"site_count": 0, "total_mw": 0.0})
     for users, mw in sites.exclude(users="").values_list("users", "power_mw"):
         for name in {part.strip() for part in users.split(",")} - {""}:
-            totals[name]["site_count"] += 1
-            totals[name]["total_mw"] += mw
-    rows = [{"user": name, **values} for name, values in totals.items()]
+            per_user[name]["site_count"] += 1
+            per_user[name]["total_mw"] += mw
+    rows = [{"user": name, **values} for name, values in per_user.items()]
     return sorted(rows, key=lambda row: (-row["total_mw"], row["user"]))[:TOP]
 
 
