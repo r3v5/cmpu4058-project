@@ -71,7 +71,7 @@ Live: https://nginx.bravecliff-50118da8.spaincentral.azurecontainerapps.io/
 - Resource providers registered: `Microsoft.App`,
   `Microsoft.ContainerRegistry`, `Microsoft.DBforPostgreSQL`,
   `Microsoft.OperationalInsights` (`az provider register -n <name>`).
-- `deploy/azure/azure.env` with the four secrets, plus the two optional
+- `deploy/azure/azure.env` with the five secrets (including `SEED_EDITOR_PASSWORD`), plus the two optional
   XWeather keys for the weather in popups (copy `azure.env.example`). The file is git- and docker-ignored.
 
 ## Deploy or release a new version
@@ -123,7 +123,7 @@ curl -i -X OPTIONS $URL/api/datacenters/ \
 az containerapp exec -n web -g aidc-rg --command "python manage.py check --deploy"
 ```
 
-Then log in at the URL with the seeded `admin` or `demo` account.
+Then log in at the URL with the seeded `admin`, `editor` or `demo` account.
 
 Logs:
 

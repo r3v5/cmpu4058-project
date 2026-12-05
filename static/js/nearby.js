@@ -164,7 +164,8 @@
   }
 
   map.on("click", (event) => {
-    if (A.drawing) return; // a click that adds a corner to a drawn area
+    // A click that adds a corner to a drawn area, or places a site (editor.js).
+    if (A.drawing || A.picking) return;
     choosePoint(event.latlng);
     if (!desktop.matches) pointPopup(event.latlng);
   });

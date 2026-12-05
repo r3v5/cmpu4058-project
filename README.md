@@ -5,8 +5,9 @@ centers. Signed-in users explore 96 sites from the
 [Epoch AI data centers dataset](https://epoch.ai/data/data-centers-documentation) on an
 interactive Leaflet map, filter them by owner, country, power, cost and
 computing power, and run spatial searches: the nearest sites to a point,
-every site within a radius, and the country under a point. Staff users
-create, edit and delete sites in the Django admin or through the REST API.
+every site within a radius, and the country under a point. Editors add,
+change and move sites on the map; the admin can also delete them, in the
+map, the Django admin or through the REST API.
 
 ![Map page on a desktop: the United States with clustered sites, filtered by country](docs/screenshots/map-desktop.png)
 
@@ -79,9 +80,15 @@ create, edit and delete sites in the Django admin or through the REST API.
 
 **Accounts and data management**
 - Sign up, log in, log out. The map and the API need a login.
-- Staff: full create, read, update and delete in the Django admin (with a map
-  widget to place the point) or through the REST API. The country and the
-  nearest-site line update automatically after every change.
+- Roles with Django model permissions: everyone signed in may read; the
+  Editor group may add and change sites; only the admin may delete.
+- Editing on the map (Edit tab, for editors and the admin): add a site,
+  change its details from its popup, and move it by typing coordinates,
+  picking the place with one click, or dragging the pin. Errors show under
+  the field they belong to. Delete (admin) asks for confirmation.
+- The same in the Django admin (with a map widget) or through the REST API.
+  The country and the nearest-site line update automatically after every
+  change.
 - REST API with GeoJSON responses, both session and token authentication
   (the browser uses its session, scripts and API clients use a token), and
   Swagger docs.
@@ -222,7 +229,7 @@ Open `.env` and replace every `change-me` value:
 | `DJANGO_SECURE_COOKIES` | `False` (default) for local HTTP. `True` behind HTTPS: session and CSRF cookies are sent over HTTPS only, and HSTS is on (one year) |
 | `CORS_ALLOWED_ORIGINS` | Comma-separated origins allowed to call `/api/` cross-origin, e.g. `app://localhost` for the iOS app. Empty (default): none |
 | `PGADMIN_DEFAULT_EMAIL`, `PGADMIN_DEFAULT_PASSWORD` | pgAdmin login |
-| `SEED_ADMIN_PASSWORD`, `SEED_DEMO_PASSWORD` | Passwords of the two test accounts |
+| `SEED_ADMIN_PASSWORD`, `SEED_EDITOR_PASSWORD`, `SEED_DEMO_PASSWORD` | Passwords of the three test accounts |
 | `XWEATHER_CLIENT_ID`, `XWEATHER_CLIENT_SECRET` | Optional. XWeather API keys for the weather in popups. Empty: the weather button says it is not set up; everything else works |
 
 ### 3. Build the image
@@ -288,15 +295,19 @@ See [Tests](#tests) for coverage and what each file covers.
 
 ## Test credentials
 
-Two accounts are created on the first start by the `seed_users` command:
+Three accounts and the Editor group are created on the first start by the
+`seed_users` command:
 
 | Username | Password | Role |
 |---|---|---|
-| `admin` | value of `SEED_ADMIN_PASSWORD` in `.env` | Staff and superuser: map, Django admin, API writes |
+| `admin` | value of `SEED_ADMIN_PASSWORD` in `.env` | Superuser: map, editing including delete, Django admin, all API writes |
+| `editor` | value of `SEED_EDITOR_PASSWORD` in `.env` | Editor group: map, Edit tab to add, change and move sites; API create and update (no delete) |
 | `demo` | value of `SEED_DEMO_PASSWORD` in `.env` | Regular user: map and read-only API |
 
 Passwords are not stored in the repository. If `.env` is copied from
-`.env.example` without changes, both passwords are `change-me`. Anyone can
+`.env.example` without changes, all three passwords are `change-me`.
+To make another account an editor, add it to the Editor group in the
+Django admin. Anyone can
 also create a regular account at `/accounts/signup/`.
 
 ## User guide
@@ -352,10 +363,16 @@ also create a regular account at `/accounts/signup/`.
 10. **Keyboard.** Every control works with Tab, Enter and Space. Site
    circles and clusters are in the Tab order. **Escape** closes popups,
    menus and tooltips.
-11. **Manage data (staff).** Sign in as `admin` and open **Admin** in the top
-    bar. Under *Data centers* you can add, edit or delete sites; move a
-    site by placing its point on the map widget. The country and the nearest-site
-    lines update on save.
+11. **Edit sites on the map (editor or admin).** Sign in as `editor` and
+    open the **Edit** tab. **Add a new site** opens an empty form; **Edit
+    site** in a site's popup opens it filled in. Set the location by typing
+    latitude and longitude, with **Pick on the map** and one click, or by
+    dragging the pin. **Save** adds or updates the site, then shows it with
+    its popup. As `admin`, **Delete site** removes it after a confirmation.
+12. **Manage data in the Django admin (admin).** Sign in as `admin` and open
+    **Admin** in the top bar. Under *Data centers* you can add, edit or
+    delete sites; move a site by placing its point on the map widget. The
+    country and the nearest-site lines update on save.
 
 ## API documentation
 
@@ -372,10 +389,10 @@ browser session (after signing in), or a token in the header
 |---|---|---|
 | `POST /api/token/` | Body `username`, `password`; returns `{"token": "..."}` | anyone |
 | `GET /api/datacenters/` | All sites, filtered by the parameters below | logged in |
-| `POST /api/datacenters/` | Create a site (GeoJSON Feature) | staff |
+| `POST /api/datacenters/` | Create a site (GeoJSON Feature). Unknown or derived properties (`country`, `nearest_km`, ...) are a 400 | `add_datacenter` (Editor, admin) |
 | `GET /api/datacenters/{id}/` | One site | logged in |
-| `PUT` / `PATCH /api/datacenters/{id}/` | Update a site | staff |
-| `DELETE /api/datacenters/{id}/` | Delete a site | staff |
+| `PUT` / `PATCH /api/datacenters/{id}/` | Update a site; send only `geometry` to move it | `change_datacenter` (Editor, admin) |
+| `DELETE /api/datacenters/{id}/` | Delete a site | `delete_datacenter` (admin) |
 | `GET /api/datacenters/nearest/?lat=&lon=&n=` | The `n` nearest sites (default 5, max 20), closest first, each with `distance_km` and a `link` LineString from the point. Accepts the list filters | logged in |
 | `GET /api/datacenters/within/?lat=&lon=&km=` | Sites within `km` (0 < km ≤ 5000): `{"buffer": Polygon, "sites": FeatureCollection}`. Accepts the list filters | logged in |
 | `GET /api/countries/at/?lat=&lon=` | The country containing the point with its totals, and its sites: `{"country": Feature, "sites": FeatureCollection}`; 404 in the sea. Accepts the list filters; the totals count only matching sites | logged in |
@@ -458,8 +475,8 @@ calls Nominatim.
 | `test_nearest_links.py` | Stored nearest-site lines after save, move, delete and admin bulk delete |
 | `test_api_list.py` | GeoJSON list, every filter, bounding box, search, 400 on bad values |
 | `test_api_spatial.py` | Nearest, radius + buffer, containment, country stats, parameter validation |
-| `test_permissions.py` | Anonymous, regular and staff access; token auth; invalid writes |
-| `test_views.py` | Login, sign-up, logout, redirects, map page content |
+| `test_permissions.py` | Roles: anonymous, viewer, editor (no delete), admin; CSRF on session writes, token writes; unknown, derived and off-globe values rejected; a move updates other sites' nearest site |
+| `test_views.py` | Login, sign-up, logout, redirects, map page content, Edit tab only for editors (delete only for the admin) |
 
 The project was built test-first: for each feature a failing test came
 first (`test:` commits in the history), then the code that makes it pass

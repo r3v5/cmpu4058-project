@@ -1,13 +1,11 @@
-from rest_framework.permissions import SAFE_METHODS, BasePermission
-from rest_framework.request import Request
-from rest_framework.views import APIView
+from rest_framework.permissions import DjangoModelPermissions
 
 
-class IsStaffOrReadOnly(BasePermission):
-    """Any logged-in user may read; only staff may create, edit or delete."""
+class ReadOrModelPermissions(DjangoModelPermissions):
+    """Any logged-in user may read; writes need the Django model permission.
 
-    def has_permission(self, request: Request, view: APIView):
-        user = request.user
-        if not (user and user.is_authenticated):
-            return False
-        return request.method in SAFE_METHODS or user.is_staff
+    POST needs ``add_datacenter``, PUT and PATCH ``change_datacenter`` and
+    DELETE ``delete_datacenter``. The Editor group has add and change; only
+    the admin may delete. So editing is a role given in the Django admin,
+    not tied to staff status.
+    """

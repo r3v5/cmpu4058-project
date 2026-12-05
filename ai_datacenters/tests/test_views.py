@@ -201,3 +201,25 @@ def test_area_tab_has_a_labelled_margin_field(logged_in):
     assert '<label class="form-label mb-1" for="area-km">Also include sites within (km)</label>' in html
     assert 'id="area-km" type="number" min="0" max="500"' in html
     assert 'aria-describedby="area-km-help area-km-error"' in html
+
+
+def test_viewer_gets_no_edit_tab_or_editor_script(logged_in):
+    html = logged_in.get("/").content.decode()
+    assert 'id="tab-edit"' not in html and "js/editor." not in html
+
+
+def test_editor_gets_the_edit_tab_without_delete(client, editor_user):
+    client.force_login(editor_user)
+    html = client.get("/").content.decode()
+    assert 'id="tab-edit"' in html and 'id="site-form"' in html
+    assert 'data-can-add="true"' in html and 'data-can-delete="false"' in html
+    assert 'id="sf-delete"' not in html
+    # Picking on the map needs a pointer; the coordinates can be typed.
+    assert 'id="sf-lat"' in html and 'id="sf-lon"' in html and 'id="sf-pick"' in html
+    assert html.index("js/ui.") < html.index("js/editor.")
+
+
+def test_admin_can_also_delete(client, staff_user):
+    client.force_login(staff_user)
+    html = client.get("/").content.decode()
+    assert 'data-can-delete="true"' in html and 'id="sf-delete"' in html

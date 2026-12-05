@@ -1,7 +1,12 @@
-"""Reads need a login; writes need a staff account."""
+"""Reads need a login; writes need the Django model permission.
+
+Roles: demo (read only), editor (Editor group: add and change) and admin
+(superuser: also delete).
+"""
 
 import pytest
 from rest_framework.authtoken.models import Token
+from rest_framework.test import APIClient
 
 from ai_datacenters.models import DataCenter
 
@@ -129,3 +134,92 @@ def test_api_schema_has_no_errors_or_warnings(db):
     from django.core.management import call_command
 
     call_command("spectacular", "--validate", "--fail-on-warn", "--file", "/dev/null")
+
+
+# --- Editing roles ---------------------------------------------------------
+
+
+def test_editor_can_add_and_change_a_site(editor_client, testland):
+    response = editor_client.post(URL, feature(), format="json")
+    assert response.status_code == 201, response.content
+    pk = response.json()["id"]
+    response = editor_client.patch(
+        f"{URL}{pk}/",
+        {"type": "Feature", "geometry": {"type": "Point", "coordinates": [4, 5]}, "properties": {"power_mw": 75}},
+        format="json",
+    )
+    assert response.status_code == 200, response.content
+    site = DataCenter.objects.get(pk=pk)
+    assert site.power_mw == 75
+    assert (site.location.x, site.location.y) == (4, 5)
+    assert site.country == testland  # still derived from the new point
+
+
+def test_editor_cannot_delete(editor_client, make_dc):
+    dc = make_dc("Alpha", 1, 1)
+    assert editor_client.delete(f"{URL}{dc.pk}/").status_code == 403
+    assert DataCenter.objects.filter(pk=dc.pk).exists()
+
+
+def test_moving_a_site_updates_the_nearest_site_of_others(editor_client, make_dc):
+    a = make_dc("A", 1.0, 1.0)
+    b = make_dc("B", 1.1, 1.0)
+    c = make_dc("C", 5.0, 5.0)
+    assert DataCenter.objects.get(pk=c.pk).nearest_km > 500
+    editor_client.patch(
+        f"{URL}{b.pk}/", {"type": "Feature", "geometry": {"type": "Point", "coordinates": [5.1, 5.0]}}, format="json"
+    )
+    assert DataCenter.objects.get(pk=c.pk).nearest_km == pytest.approx(11.1, abs=0.1)
+    assert DataCenter.objects.get(pk=a.pk).nearest_km > 500
+
+
+@pytest.mark.parametrize("field", ["country", "nearest_km", "created_at", "colour"])
+def test_derived_and_unknown_fields_are_rejected(editor_client, make_dc, field):
+    dc = make_dc("Alpha", 1, 1)
+    response = editor_client.patch(
+        f"{URL}{dc.pk}/", {"type": "Feature", "properties": {field: "x"}}, format="json"
+    )
+    assert response.status_code == 400
+    assert response.json() == {field: ["This field cannot be set."]}
+
+
+@pytest.mark.parametrize("coordinates", [[181, 0], [0, -91], [0, 95]])
+def test_editor_cannot_place_a_site_off_the_globe(editor_client, make_dc, coordinates):
+    dc = make_dc("Alpha", 1, 1)
+    response = editor_client.patch(
+        f"{URL}{dc.pk}/", {"type": "Feature", "geometry": {"type": "Point", "coordinates": coordinates}}, format="json"
+    )
+    assert response.status_code == 400
+    assert "location" in response.json()
+
+
+def test_duplicate_name_is_a_400(editor_client, make_dc):
+    make_dc("Alpha", 1, 1)
+    response = editor_client.post(URL, feature(name="Alpha"), format="json")
+    assert response.status_code == 400
+    assert "name" in response.json()
+
+
+def test_session_write_needs_the_csrf_token(editor_user, make_dc):
+    dc = make_dc("Alpha", 1, 1)
+    client = APIClient(enforce_csrf_checks=True)
+    client.login(username="editor", password="editor-pass-123!")
+    response = client.patch(f"{URL}{dc.pk}/", {"properties": {"owner": "Meta"}}, format="json")
+    assert response.status_code == 403
+    assert "CSRF" in response.json()["detail"]
+
+
+def test_token_write_needs_no_csrf_token(editor_user, make_dc):
+    dc = make_dc("Alpha", 1, 1)
+    client = APIClient(enforce_csrf_checks=True)
+    client.credentials(HTTP_AUTHORIZATION=f"Token {Token.objects.create(user=editor_user).key}")
+    response = client.patch(f"{URL}{dc.pk}/", {"type": "Feature", "properties": {"owner": "Meta"}}, format="json")
+    assert response.status_code == 200
+    assert DataCenter.objects.get(pk=dc.pk).owner == "Meta"
+
+
+def test_anonymous_cannot_write(api_client, make_dc):
+    dc = make_dc("Alpha", 1, 1)
+    assert api_client.post(URL, feature(), format="json").status_code in (401, 403)
+    assert api_client.patch(f"{URL}{dc.pk}/", {"properties": {"owner": "X"}}, format="json").status_code in (401, 403)
+    assert api_client.delete(f"{URL}{dc.pk}/").status_code in (401, 403)

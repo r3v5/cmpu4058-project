@@ -16,7 +16,7 @@ from rest_framework.response import Response
 from . import spatial, weather
 from .filters import DataCenterFilter, country_choices, owner_choices
 from .models import AreaSearch, DataCenter
-from .permissions import IsStaffOrReadOnly
+from .permissions import ReadOrModelPermissions
 from .serializers import (
     AreaQuerySerializer,
     AreaSearchSerializer,
@@ -67,11 +67,15 @@ def filtered_sites(request: Request):
 
 
 class DataCenterViewSet(viewsets.ModelViewSet):
-    """CRUD for data centers as GeoJSON. Writes are staff-only."""
+    """CRUD for data centers as GeoJSON.
+
+    Reads need a login. Writes need the model permission: add or change
+    (the Editor group), delete (admin only).
+    """
 
     queryset = DataCenter.objects.select_related("country")
     serializer_class = DataCenterSerializer
-    permission_classes = [IsStaffOrReadOnly]
+    permission_classes = [ReadOrModelPermissions]
     filterset_class = DataCenterFilter
 
     @extend_schema(

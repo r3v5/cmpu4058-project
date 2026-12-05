@@ -48,6 +48,10 @@ class MapView(LoginRequiredMixin, TemplateView):
         context["countries"] = country_choices()
         context["total"] = DataCenter.objects.count()
         context["metric_help"] = METRIC_HELP
+        user = self.request.user
+        context["can_edit"] = user.has_perm("ai_datacenters.add_datacenter") or user.has_perm(
+            "ai_datacenters.change_datacenter"
+        )
         return context
 
 

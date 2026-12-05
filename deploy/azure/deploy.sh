@@ -21,6 +21,7 @@ fi
 : "${DJANGO_SECRET_KEY:?set it in $ENV_FILE}"
 : "${POSTGRES_PASSWORD:?set it in $ENV_FILE}"
 : "${SEED_ADMIN_PASSWORD:?set it in $ENV_FILE}"
+: "${SEED_EDITOR_PASSWORD:?set it in $ENV_FILE}"
 : "${SEED_DEMO_PASSWORD:?set it in $ENV_FILE}"
 
 # --- Settings ---------------------------------------------------------------
@@ -135,8 +136,8 @@ fi
 
 # --- 4. Release job: migrations and data loads, once per release ----------
 log "Release job $RELEASE_JOB"
-RELEASE_SECRETS=("${SECRETS[@]}" "seed-admin-password=$SEED_ADMIN_PASSWORD" "seed-demo-password=$SEED_DEMO_PASSWORD")
-RELEASE_ENV=("${DJANGO_ENV[@]}" "SEED_ADMIN_PASSWORD=secretref:seed-admin-password" "SEED_DEMO_PASSWORD=secretref:seed-demo-password")
+RELEASE_SECRETS=("${SECRETS[@]}" "seed-admin-password=$SEED_ADMIN_PASSWORD" "seed-editor-password=$SEED_EDITOR_PASSWORD" "seed-demo-password=$SEED_DEMO_PASSWORD")
+RELEASE_ENV=("${DJANGO_ENV[@]}" "SEED_ADMIN_PASSWORD=secretref:seed-admin-password" "SEED_EDITOR_PASSWORD=secretref:seed-editor-password" "SEED_DEMO_PASSWORD=secretref:seed-demo-password")
 if exists az containerapp job show -n "$RELEASE_JOB" -g "$RG"; then
   # Registry again on update: a first create can stop after the identity got
   # AcrPull but before the registry was attached (role still propagating).

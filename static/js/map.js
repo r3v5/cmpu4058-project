@@ -181,6 +181,8 @@
       el("h2", { class: "h6" }, props.name),
       el("dl", {}, rows.map(([term, value]) => [el("dt", {}, term), el("dd", {}, value)])),
       weatherSection(feature),
+      // editor.js adds "Edit site" for accounts that may edit.
+      A.popupActions ? A.popupActions(feature) : null,
     );
   }
 
@@ -328,6 +330,6 @@
   Object.assign(A, {
     map, choroplethLayer, linksLayer, queryLayer, resultsLayer, cluster, fitOptions,
     BASEMAPS, setBasemap, SIZES, MAX_RADIUS, SITE_COLOURS, NOT_RUNNING_COLOUR, sizeMetric, radiusFor, colourFor,
-    renderMarkers, hideValueTip, siteButton,
+    renderMarkers, hideValueTip, siteButton, showSite,
   });
 })();

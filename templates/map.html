@@ -38,6 +38,12 @@
         <button class="nav-link" id="tab-area" data-bs-toggle="tab" data-bs-target="#pane-area"
                 type="button" role="tab" aria-controls="pane-area" aria-selected="false">Area</button>
       </li>
+      {% if can_edit %}
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="tab-edit" data-bs-toggle="tab" data-bs-target="#pane-edit"
+                type="button" role="tab" aria-controls="pane-edit" aria-selected="false">Edit</button>
+      </li>
+      {% endif %}
     </ul>
 
     <div class="tab-content">
@@ -101,6 +107,88 @@
         <h2 class="h6 text-uppercase mt-3">Your recent areas</h2>
         <ol class="site-list" id="area-history"></ol>
       </section>
+
+      {% if can_edit %}
+      {# Shown only to accounts that may edit; the API checks the same permissions. #}
+      <section class="tab-pane" id="pane-edit" role="tabpanel" aria-labelledby="tab-edit" tabindex="0"
+               data-can-add="{{ perms.ai_datacenters.add_datacenter|yesno:'true,false' }}"
+               data-can-change="{{ perms.ai_datacenters.change_datacenter|yesno:'true,false' }}"
+               data-can-delete="{{ perms.ai_datacenters.delete_datacenter|yesno:'true,false' }}">
+        <p class="small text-secondary" id="edit-intro">
+          {% if perms.ai_datacenters.change_datacenter %}To change a site, choose <strong>Edit site</strong> in its popup.{% endif %}
+          {% if perms.ai_datacenters.add_datacenter %}To add one, choose <strong>Add a new site</strong>.{% endif %}
+        </p>
+        {% if perms.ai_datacenters.add_datacenter %}
+        <button class="btn btn-primary w-100 mb-3" type="button" id="edit-new">Add a new site</button>
+        {% endif %}
+        <p class="mb-2" id="edit-status" role="status"></p>
+        <form id="site-form" novalidate hidden aria-labelledby="site-form-title">
+          <h2 class="h6 text-uppercase" id="site-form-title">Add a site</h2>
+          <p class="small text-secondary">Fields marked * are required.</p>
+          <div class="mb-2">
+            <label class="form-label mb-1" for="sf-name">Name *</label>
+            <input class="form-control" id="sf-name" name="name" required maxlength="200" autocomplete="off" aria-describedby="sf-name-error">
+            <div class="field-error" id="sf-name-error" hidden></div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label mb-1" for="sf-owner">Owner *</label>
+            <input class="form-control" id="sf-owner" name="owner" required maxlength="100" autocomplete="off" aria-describedby="sf-owner-error">
+            <div class="field-error" id="sf-owner-error" hidden></div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label mb-1" for="sf-users">Users</label>
+            <input class="form-control" id="sf-users" name="users" autocomplete="off" aria-describedby="sf-users-help sf-users-error">
+            <div class="form-text" id="sf-users-help">Organisations using the site, separated by commas.</div>
+            <div class="field-error" id="sf-users-error" hidden></div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label mb-1" for="sf-power_mw">IT power (MW) *</label>
+            <input class="form-control" id="sf-power_mw" name="power_mw" type="number" min="0" step="any" required inputmode="decimal" aria-describedby="sf-power_mw-help sf-power_mw-error">
+            <div class="form-text" id="sf-power_mw-help">0 for a site that is not running yet.</div>
+            <div class="field-error" id="sf-power_mw-error" hidden></div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label mb-1" for="sf-capital_cost_busd">Capital cost ($ billion) *</label>
+            <input class="form-control" id="sf-capital_cost_busd" name="capital_cost_busd" type="number" min="0" step="any" required inputmode="decimal" aria-describedby="sf-capital_cost_busd-error">
+            <div class="field-error" id="sf-capital_cost_busd-error" hidden></div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label mb-1" for="sf-h100e">H100 equivalents</label>
+            <input class="form-control" id="sf-h100e" name="h100e" type="number" min="0" step="any" inputmode="decimal" aria-describedby="sf-h100e-error">
+            <div class="field-error" id="sf-h100e-error" hidden></div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label mb-1" for="sf-address">Address</label>
+            <input class="form-control" id="sf-address" name="address" maxlength="300" autocomplete="off" aria-describedby="sf-address-error">
+            <div class="field-error" id="sf-address-error" hidden></div>
+          </div>
+          <fieldset class="mb-2">
+            <legend class="form-label fs-6 mb-1">Location *</legend>
+            <p class="form-text mt-0" id="sf-location-help">Type the coordinates, click <strong>Pick on the map</strong>, or drag the pin.</p>
+            <div class="row g-2">
+              <div class="col">
+                <label class="form-label mb-1" for="sf-lat">Latitude</label>
+                <input class="form-control" id="sf-lat" name="lat" type="number" min="-90" max="90" step="any" required inputmode="decimal" aria-describedby="sf-location-help sf-location-error">
+              </div>
+              <div class="col">
+                <label class="form-label mb-1" for="sf-lon">Longitude</label>
+                <input class="form-control" id="sf-lon" name="lon" type="number" min="-180" max="180" step="any" required inputmode="decimal" aria-describedby="sf-location-help sf-location-error">
+              </div>
+            </div>
+            <div class="field-error" id="sf-location-error" hidden></div>
+            <button class="btn btn-outline-primary w-100 mt-2" type="button" id="sf-pick">Pick on the map</button>
+          </fieldset>
+          <div class="field-error mb-2" id="sf-form-error" hidden></div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-primary flex-grow-1" type="submit" id="sf-save">Save</button>
+            <button class="btn btn-outline-primary flex-grow-1" type="button" id="sf-cancel">Cancel</button>
+          </div>
+          {% if perms.ai_datacenters.delete_datacenter %}
+          <button class="btn btn-outline-danger w-100 mt-2" type="button" id="sf-delete" hidden>Delete site</button>
+          {% endif %}
+        </form>
+      </section>
+      {% endif %}
     </div>
   </div>
 </section>
@@ -269,4 +357,5 @@
   <script src="{% static 'js/area.js' %}" defer></script>
   <script src="{% static 'js/layers.js' %}" defer></script>
   <script src="{% static 'js/ui.js' %}" defer></script>
+  {% if can_edit %}<script src="{% static 'js/editor.js' %}" defer></script>{% endif %}
 {% endblock %}

@@ -2,7 +2,8 @@
  * number formatting helpers, and the JSON API client.
  *
  * The map page loads these scripts in order (all with defer): core.js,
- * map.js, filters.js, nearby.js, area.js, layers.js, ui.js. Each file adds its
+ * map.js, filters.js, nearby.js, area.js, layers.js, ui.js, and editor.js
+ * for accounts that may edit. Each file adds its
  * functions to window.AIDC; a call to a function from a later file runs
  * only after all files have loaded (on an event or on the first load).
  *
@@ -47,11 +48,21 @@
   const siteH100e = (props) => (props.h100e > 0 ? fmtH100e(props.h100e) : "—");
   const siteCost = (props) => (props.capital_cost_busd > 0 ? fmtCost(props.capital_cost_busd) : "—");
   const fmtKm = (km) => `${km < 10 ? km.toFixed(1) : Math.round(km).toLocaleString("en")} km`;
-  const FIELD_LABELS = { lat: "Latitude", lon: "Longitude", km: "Radius", n: "Number of sites", area: "Area" };
+  const FIELD_LABELS = {
+    lat: "Latitude", lon: "Longitude", km: "Radius", n: "Number of sites", area: "Area",
+    name: "Name", owner: "Owner", users: "Users", power_mw: "IT power", capital_cost_busd: "Capital cost",
+    h100e: "H100 equivalents", address: "Address", location: "Location",
+  };
 
   // ---- API ------------------------------------------------------------
 
-  class ApiError extends Error {}
+  /** A failure with a message to show. fields: the API's errors per field (400). */
+  class ApiError extends Error {
+    constructor(message, fields = null) {
+      super(message);
+      this.fields = fields;
+    }
+  }
 
   function csrfToken() {
     const match = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);
@@ -66,9 +77,10 @@
     mapElement.setAttribute("aria-busy", pending > 0 ? "true" : "false");
   }
 
-  /** Call a JSON API path (GET, or POST with a JSON body); failures become
-   * an ApiError with a plain message. */
-  async function api(path, params, payload) {
+  /** Call a JSON API path: GET, or POST with a JSON body (or another
+   * method, e.g. PATCH or DELETE). Failures become an ApiError with a plain
+   * message. */
+  async function api(path, params, payload, method = payload === undefined ? "GET" : "POST") {
     const url = params && params.toString() ? `${path}?${params}` : path;
     const headers = { Accept: "application/json", "X-CSRFToken": csrfToken() };
     if (payload !== undefined) headers["Content-Type"] = "application/json";
@@ -77,7 +89,7 @@
       let response;
       try {
         response = await fetch(url, {
-          method: payload === undefined ? "GET" : "POST",
+          method,
           credentials: "same-origin",
           headers,
           body: payload === undefined ? undefined : JSON.stringify(payload),
@@ -85,8 +97,12 @@
       } catch {
         throw new ApiError("Cannot reach the server. Check your connection and try again.");
       }
+      if (response.status === 204) return null; // deleted: no body
       if (response.ok) return response.json();
       const body = await response.json().catch(() => ({}));
+      if (response.status === 403 && /permission/i.test(body.detail || "")) {
+        throw new ApiError("Your account may not make this change.");
+      }
       if (response.status === 401 || response.status === 403) {
         throw new ApiError("Your session has ended. Please sign in again.");
       }
@@ -99,7 +115,7 @@
         const messages = Object.entries(body).map(
           ([field, errors]) => `${FIELD_LABELS[field] || field}: ${[].concat(errors).join(" ")}`,
         );
-        throw new ApiError(messages.join(" ") || "Some values are not valid.");
+        throw new ApiError(messages.join(" ") || "Some values are not valid.", body);
       }
       throw new ApiError("Something went wrong on the server. Please try again.");
     } finally {
@@ -142,6 +158,6 @@
     tablet: window.matchMedia("(min-width: 768px)"),
     // Helpers
     el, fmtMW, fmtCost, shortCount, fmtH100e, NOT_OPERATIONAL, siteMW, siteH100e, siteCost, fmtKm,
-    api, run, ApiError,
+    api, run, ApiError, FIELD_LABELS,
   };
 })();

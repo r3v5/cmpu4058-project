@@ -323,6 +323,10 @@ ol.site-list button::before { content: counter(result) "  "; font-weight: 700; c
 .link-line { stroke: var(--app-muted); }
 .result-line, .result-outline { stroke: var(--app-ink); }
 .result-area { stroke: var(--app-ink); fill: var(--app-ink); }
+/* Editing (editor.js): the location pin, and a crosshair while picking. */
+.edit-pin { border-radius: 50%; background: var(--app-accent); border: 3px solid #fff; box-shadow: 0 0 0 2px var(--app-ink), var(--app-shadow); cursor: move; }
+#map.picking, #map.picking .leaflet-interactive { cursor: crosshair; }
+
 /* Phones: no map controls over an open popup (map.js). */
 #map.popup-open .leaflet-top { visibility: hidden; }
 

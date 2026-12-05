@@ -57,14 +57,33 @@ def demo_user(django_user_model):
 
 @pytest.fixture
 def staff_user(django_user_model):
-    return django_user_model.objects.create_user(
-        username="admin", password="admin-pass-123!", is_staff=True
+    """The admin account: a superuser, so it has every permission."""
+    return django_user_model.objects.create_superuser(username="admin", password="admin-pass-123!")
+
+
+@pytest.fixture
+def editor_user(django_user_model):
+    """In the Editor group, as seed_users makes it: add and change, no delete."""
+    from django.contrib.auth.models import Group, Permission
+
+    group = Group.objects.create(name="Editor")
+    group.permissions.set(
+        Permission.objects.filter(codename__in=["add_datacenter", "change_datacenter"])
     )
+    user = django_user_model.objects.create_user(username="editor", password="editor-pass-123!")
+    user.groups.add(group)
+    return user
 
 
 @pytest.fixture
 def demo_client(api_client, demo_user):
     api_client.force_authenticate(demo_user)
+    return api_client
+
+
+@pytest.fixture
+def editor_client(api_client, editor_user):
+    api_client.force_authenticate(editor_user)
     return api_client
 
 

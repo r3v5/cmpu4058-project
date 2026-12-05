@@ -109,7 +109,7 @@ flowchart TD
     b --> c["createcachetable<br/>django_cache, for weather"]
     c --> d["load_countries<br/>Natural Earth polygons,<br/>skipped if loaded"]
     d --> e["import_datacenters --if-empty<br/>96 sites from the CSV,<br/>skipped if any exist"]
-    e --> f["seed_users<br/>admin + demo,<br/>skipped if they exist"]
+    e --> f["seed_users<br/>Editor group; admin, editor, demo,<br/>accounts skipped if they exist"]
     f --> g["exec gunicorn"]
 ```
 
@@ -124,14 +124,14 @@ access to a geocoder.
 flowchart TB
     subgraph browser["Browser"]
         html["map.html<br/>server-rendered form"]
-        js["static/js/ (core, map, filters,<br/>nearby, area, layers, ui)<br/>fetch + Leaflet"]
+        js["static/js/ (core, map, filters,<br/>nearby, area, layers, ui, editor)<br/>fetch + Leaflet"]
     end
 
     subgraph django["Django · ai_datacenters app"]
         urls["urls.py<br/>routing"]
         views["views.py<br/>MapView, SignupView<br/>(pages)"]
         api["api.py<br/>DataCenterViewSet,<br/>country_at, country_stats,<br/>filter_options (REST)"]
-        perms["permissions.py<br/>IsStaffOrReadOnly"]
+        perms["permissions.py<br/>ReadOrModelPermissions"]
         filters["filters.py<br/>DataCenterFilter, BBoxField"]
         ser["serializers.py<br/>GeoJSON features,<br/>query-parameter checks"]
         spatial["spatial.py<br/>nearest, within, buffer,<br/>containment, drawn areas, bbox,<br/>country stats, nearest links"]
@@ -170,7 +170,7 @@ flowchart TB
 | Secrets | All in `.env`, which is git-ignored. `.env.example` holds placeholders only. pgAdmin's `servers.json` stores no password. |
 | Django | `DEBUG=False` by default, explicit `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`, `HttpOnly` + `SameSite=Lax` cookies (`Secure` too when `DJANGO_SECURE_COOKIES=True`, i.e. behind HTTPS, which also turns on HSTS), CSRF on every form and on API writes, password validators on sign-up. |
 | CORS | `django-cors-headers`, limited to `/api/`. Only origins in `CORS_ALLOWED_ORIGINS` (e.g. the iOS app's `app://localhost`) get CORS headers; credentials are not allowed, so cross-origin clients must use a token. |
-| API | Every endpoint needs a login. Both methods are enabled: the session cookie (browser) and `Authorization: Token` (API clients). Only staff can create, edit or delete. Query parameters are validated (400 with field errors). Text from the data is inserted with `textContent` in the browser, never as HTML. |
+| API | Every endpoint needs a login. Both methods are enabled: the session cookie (browser) and `Authorization: Token` (API clients). Writes need the Django model permission (`ReadOrModelPermissions`): add and change for the Editor group, delete only for the admin. The Edit tab is only on the page for accounts with those permissions, but the API checks them on every request. Unknown and derived fields (country, nearest site) are rejected, not ignored. Query parameters are validated (400 with field errors). Text from the data is inserted with `textContent` in the browser, never as HTML. |
 | Headers | `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `server_tokens off`. |
 | Containers | gunicorn runs as an unprivileged user; request bodies are capped at 2 MB. |
 | Front-end assets | CDN files are pinned to exact versions with Subresource Integrity hashes. |

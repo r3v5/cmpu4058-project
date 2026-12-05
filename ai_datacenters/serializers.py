@@ -21,6 +21,24 @@ class DataCenterSerializer(GeoFeatureModelSerializer):
             "address", "geocode_precision", "nearest_link", "nearest_km",
         ]
 
+    def to_internal_value(self, data):
+        # rest_framework_gis reads "geometry" only when "properties" is
+        # there too, so a move that sends just the new point would be
+        # ignored (and still answer 200).
+        if isinstance(data, dict) and "geometry" in data and "properties" not in data:
+            data = {**data, "properties": {}}
+        # DRF ignores fields it does not know. A typo, or a derived field
+        # such as country, would then be dropped silently: reject them.
+        properties = data.get("properties") if isinstance(data, dict) else None
+        if isinstance(properties, dict):
+            writable = {name for name, field in self.fields.items() if not field.read_only}
+            unknown = sorted(set(properties) - writable)
+            if unknown:
+                raise serializers.ValidationError(
+                    {name: ["This field cannot be set."] for name in unknown}
+                )
+        return super().to_internal_value(data)
+
     def validate_location(self, value: Point):
         if not (-180 <= value.x <= 180 and -90 <= value.y <= 90):
             raise serializers.ValidationError("Longitude must be within ±180 and latitude within ±90.")
