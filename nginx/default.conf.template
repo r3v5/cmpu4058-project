@@ -23,6 +23,9 @@ server {
 
     location / {
         proxy_pass http://${UPSTREAM_HOST};
+        # nginx proxies with HTTP/1.0 by default; the Container Apps ingress
+        # answers HTTP/1.0 with 426 Upgrade Required.
+        proxy_http_version 1.1;
         # Host names the upstream itself, because a cloud internal ingress
         # routes by Host. The host the browser used goes in X-Forwarded-Host,
         # which Django reads (USE_X_FORWARDED_HOST) and checks against
