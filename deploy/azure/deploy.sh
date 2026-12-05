@@ -179,6 +179,28 @@ else
     --secrets "${SECRETS[@]}" --env-vars "${DJANGO_ENV[@]}" -o none
 fi
 
+# Readiness probe (Lab 10): a replica gets traffic only while /health/ready/
+# answers 200, i.e. Django is up and the database is reachable. The probe
+# sends the public host name, because Django rejects hosts not in
+# ALLOWED_HOSTS. The CLI has no probe flags, so the template is patched once;
+# later "containerapp update --image" calls keep it.
+WEB_URL="https://management.azure.com$(az containerapp show -n "$WEB_APP" -g "$RG" --query id -o tsv)?api-version=2025-07-01"
+if [ -z "$(az rest --method get --url "$WEB_URL" --query "properties.template.containers[0].probes[?type=='Readiness'].httpGet.path" -o tsv)" ]; then
+  az rest --method get --url "$WEB_URL" --query properties.template -o json |
+    PUBLIC_HOST="$PUBLIC_HOST" python3 -c '
+import json, os, sys
+template = json.load(sys.stdin)
+template["containers"][0]["probes"] = [{
+    "type": "Readiness",
+    "httpGet": {"path": "/health/ready/", "port": 8000,
+                "httpHeaders": [{"name": "Host", "value": os.environ["PUBLIC_HOST"]}]},
+    "initialDelaySeconds": 5, "periodSeconds": 10, "timeoutSeconds": 5, "failureThreshold": 6,
+}]
+print(json.dumps({"properties": {"template": template}}))' > "${TMPDIR:-/tmp}/aidc-web-probe.json"
+  az rest --method patch --url "$WEB_URL" --body "@${TMPDIR:-/tmp}/aidc-web-probe.json" -o none
+  rm -f "${TMPDIR:-/tmp}/aidc-web-probe.json"
+fi
+
 # --- 6. Nginx (external ingress, managed HTTPS) -----------------------------
 log "Proxy app $PROXY_APP"
 # The edge terminates TLS and sets X-Forwarded-Proto itself, so nginx passes

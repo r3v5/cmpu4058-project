@@ -165,7 +165,7 @@ flowchart TB
 |---|---|
 | Exposure | Only Nginx (80) and pgAdmin (5050) are published. Django is reachable only through Nginx; PostGIS only on the internal `backend` network. |
 | Secrets | All in `.env`, which is git-ignored. `.env.example` holds placeholders only. pgAdmin's `servers.json` stores no password. |
-| Django | `DEBUG=False` by default, explicit `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`, `HttpOnly` + `SameSite=Lax` cookies (`Secure` too when `DJANGO_SECURE_COOKIES=True`, i.e. behind HTTPS), CSRF on every form and on API writes, password validators on sign-up. |
+| Django | `DEBUG=False` by default, explicit `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`, `HttpOnly` + `SameSite=Lax` cookies (`Secure` too when `DJANGO_SECURE_COOKIES=True`, i.e. behind HTTPS, which also turns on HSTS), CSRF on every form and on API writes, password validators on sign-up. |
 | CORS | `django-cors-headers`, limited to `/api/`. Only origins in `CORS_ALLOWED_ORIGINS` (e.g. the iOS app's `app://localhost`) get CORS headers; credentials are not allowed, so cross-origin clients must use a token. |
 | API | Every endpoint needs a login. Both methods are enabled: the session cookie (browser) and `Authorization: Token` (API clients). Only staff can create, edit or delete. Query parameters are validated (400 with field errors). Text from the data is inserted with `textContent` in the browser, never as HTML. |
 | Headers | `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `server_tokens off`. |

@@ -192,7 +192,7 @@ Open `.env` and replace every `change-me` value:
 | `DJANGO_SECRET_KEY` | A long random string, e.g. from `python3 -c "import secrets; print(secrets.token_urlsafe(50))"` |
 | `DJANGO_DEBUG` | `False` (default). `True` only for local debugging |
 | `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS` | Comma-separated host names and origins |
-| `DJANGO_SECURE_COOKIES` | `False` (default) for local HTTP. `True` behind HTTPS: session and CSRF cookies are sent over HTTPS only |
+| `DJANGO_SECURE_COOKIES` | `False` (default) for local HTTP. `True` behind HTTPS: session and CSRF cookies are sent over HTTPS only, and HSTS is on (one year) |
 | `CORS_ALLOWED_ORIGINS` | Comma-separated origins allowed to call `/api/` cross-origin, e.g. `app://localhost` for the iOS app. Empty (default): none |
 | `PGADMIN_DEFAULT_EMAIL`, `PGADMIN_DEFAULT_PASSWORD` | pgAdmin login |
 | `SEED_ADMIN_PASSWORD`, `SEED_DEMO_PASSWORD` | Passwords of the two test accounts |

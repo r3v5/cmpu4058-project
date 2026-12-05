@@ -148,6 +148,17 @@ SESSION_COOKIE_HTTPONLY = True
 SECURE_COOKIES = os.environ.get("DJANGO_SECURE_COOKIES", "False") == "True"
 SESSION_COOKIE_SECURE = SECURE_COOKIES
 CSRF_COOKIE_SECURE = SECURE_COOKIES
+# HSTS: once a browser has seen the site over HTTPS, it uses HTTPS only for
+# a year. Only for the HTTPS deployment; the local stack is plain HTTP.
+SECURE_HSTS_SECONDS = 31536000 if SECURE_COOKIES else 0
+SECURE_HSTS_INCLUDE_SUBDOMAINS = SECURE_COOKIES
+SILENCED_SYSTEM_CHECKS = [
+    # The cloud edge redirects HTTP to HTTPS (see above).
+    "security.W008",
+    # HSTS preload is for a registered domain; the app runs on a shared
+    # azurecontainerapps.io name, which cannot be added to the preload list.
+    "security.W021",
+]
 SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SAMESITE = "Lax"
 SECURE_CONTENT_TYPE_NOSNIFF = True
