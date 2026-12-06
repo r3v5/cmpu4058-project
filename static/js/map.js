@@ -107,6 +107,14 @@
     };
   }
 
+  /** A popup no taller than the map; longer content scrolls inside it.
+   * Otherwise opening it (or the weather making it grow) pans the map so far
+   * that its circle leaves the view: markercluster then removes the circle,
+   * which closes the popup. Short maps are phones, and landscape tablets. */
+  function capPopupHeight(popup) {
+    popup.options.maxHeight = Math.max(120, map.getSize().y - 70);
+  }
+
   /** Re-measure the open popup after its content grew, so Leaflet pans the
    * map to show all of it (it only does that by itself when it opens).
    *
@@ -117,6 +125,7 @@
   function refitPopup(node) {
     map.eachLayer((layer) => {
       if (!(layer instanceof L.Popup) || !layer.isOpen()) return;
+      capPopupHeight(layer);
       const content = layer.getContent();
       if (typeof content === "function") {
         layer.setContent(node.closest(".site-popup")); // also re-measures and pans
@@ -270,7 +279,12 @@
   // as wide as the map, so the controls at the top would cover its edges:
   // hide them while a popup is open (app.css).
   const narrow = window.matchMedia("(max-width: 575.98px)");
-  map.on("popupopen", () => mapElement.classList.toggle("popup-open", narrow.matches));
+  map.on("popupopen", (event) => {
+    mapElement.classList.toggle("popup-open", narrow.matches);
+    const before = event.popup.options.maxHeight;
+    capPopupHeight(event.popup);
+    if (event.popup.options.maxHeight !== before) event.popup.update();
+  });
   map.on("popupclose", () => mapElement.classList.remove("popup-open"));
   map.on("popupopen", (event) => {
     if (!popupOpeners.has(event.popup)) return;
