@@ -209,9 +209,15 @@
       return [...columns.map((name) => f.properties[name]), lat, lon];
     });
     const csv = [[...columns, "latitude", "longitude"], ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n");
+    const name = `area-search-${current.id}.csv`;
+    // An iOS app cannot download a link: the mobile app saves the file itself.
+    if (A.client && A.client.saveFile) {
+      A.run(() => A.client.saveFile(name, csv, "text/csv"));
+      return;
+    }
     const link = el("a", {
       href: URL.createObjectURL(new Blob([csv], { type: "text/csv" })),
-      download: `area-search-${current.id}.csv`,
+      download: name,
     });
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 0);

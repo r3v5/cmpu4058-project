@@ -238,6 +238,7 @@
 
   function showTotals(t) {
     $("#stat-sites").textContent = number(t.site_count);
+    $("#site-count").textContent = number(t.site_count);
     $("#stat-running").textContent = `${number(t.operational_count)} running`;
     $("#stat-mw").textContent = fmtMW(t.total_mw);
     $("#stat-cost").textContent = fmtCost(t.total_cost_busd);
@@ -327,7 +328,11 @@
   async function load() {
     let response;
     try {
-      response = await fetch("/api/stats/", { credentials: "same-origin", headers: { Accept: "application/json" } });
+      const init = { headers: { Accept: "application/json" } };
+      // The mobile app sets AIDC_CLIENT: its fetch adds the API address and token.
+      response = window.AIDC_CLIENT
+        ? await window.AIDC_CLIENT.fetch("/api/stats/", init)
+        : await fetch("/api/stats/", { ...init, credentials: "same-origin" });
     } catch {
       response = null;
     }

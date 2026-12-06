@@ -9,6 +9,10 @@
  *
  * All data comes from the REST API (/api/...). Text from the data is always
  * inserted with textContent (through el()), never as HTML.
+ *
+ * The mobile app (mobile/) runs these same files. It sets window.AIDC_CLIENT
+ * first; its fetch() adds the API address and the token header, keeps
+ * copies for offline use and sends the user to sign in after a 401.
  */
 "use strict";
 
@@ -69,6 +73,14 @@
     return match ? decodeURIComponent(match[1]) : "";
   }
 
+  /** fetch() for the API: the mobile app's client, or the browser session
+   * with its CSRF token on this site. */
+  const client = window.AIDC_CLIENT || null;
+  function apiFetch(url, init) {
+    if (client) return client.fetch(url, init);
+    return fetch(url, { ...init, credentials: "same-origin", headers: { ...init.headers, "X-CSRFToken": csrfToken() } });
+  }
+
   const mapElement = $("#map");
   let pending = 0;
   function setLoading(delta) {
@@ -82,15 +94,14 @@
    * message. */
   async function api(path, params, payload, method = payload === undefined ? "GET" : "POST") {
     const url = params && params.toString() ? `${path}?${params}` : path;
-    const headers = { Accept: "application/json", "X-CSRFToken": csrfToken() };
+    const headers = { Accept: "application/json" };
     if (payload !== undefined) headers["Content-Type"] = "application/json";
     setLoading(1);
     try {
       let response;
       try {
-        response = await fetch(url, {
+        response = await apiFetch(url, {
           method,
-          credentials: "same-origin",
           headers,
           body: payload === undefined ? undefined : JSON.stringify(payload),
         });
@@ -158,6 +169,6 @@
     tablet: window.matchMedia("(min-width: 768px)"),
     // Helpers
     el, fmtMW, fmtCost, shortCount, fmtH100e, NOT_OPERATIONAL, siteMW, siteH100e, siteCost, fmtKm,
-    api, run, ApiError, FIELD_LABELS,
+    api, run, ApiError, FIELD_LABELS, client,
   };
 })();
