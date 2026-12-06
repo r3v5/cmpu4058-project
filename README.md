@@ -560,20 +560,22 @@ The tests run inside the `web` container against a real PostGIS test
 database, because the spatial queries need PostGIS. They use small
 hand-made geometries (a square "Testland" country and points at known
 distances), so the expected results are exact. Nominatim is mocked; no test
-uses the network. 279 tests; line coverage of the app code is 94% (`.coveragerc` leaves out
+uses the network. 281 tests; line coverage of the app code is 94% (`.coveragerc` leaves out
 the tests and migrations); the gap is the development-only geocoding command, which
 calls Nominatim.
 
 | Test file | Covers |
 |---|---|
 | `test_setup.py` | PostGIS is available |
+| `test_health.py` | `/health/ready/`: 200 when the database answers, 503 when it does not, GET only |
 | `test_models.py` | Validation, unique names, country set from the point |
 | `test_geocoding.py`, `test_import.py`, `test_load_countries.py`, `test_seed_users.py` | Geocoding fallback chain, idempotent data loading, test accounts |
 | `test_nearest_links.py` | Stored nearest-site lines after save, move, delete and admin bulk delete |
 | `test_api_list.py` | GeoJSON list, every filter, bounding box, search, 400 on bad values |
 | `test_api_spatial.py` | Nearest, radius + buffer, containment, country stats, parameter validation |
-| `test_api_area.py` | Area search: inside/outside, spheroid area, margin (ST_Buffer), filters, saved per user and private, invalid shapes (crossing edges, holes, too few or too many corners, date line), CSRF and token |
+| `test_api_area.py` | Area search: inside/outside, area in km² as drawn (edges along the parallels, the whole world in view), margin (ST_Buffer), filters, saved per user and private, invalid shapes (crossing edges, holes, too few or too many corners, date line), CSRF and token |
 | `test_api_signup.py` | Sign-up: read-only account and working token, field errors (passwords differ, too common, too short, bad or taken username), no CSRF needed, limit per client address and a made-up `X-Forwarded-For` does not get round it |
+| `test_cors.py` | CORS for the iOS app: preflight from `app://localhost` allows the token header, other origins and pages outside `/api/` get no CORS headers, none allowed by default |
 | `test_api_mobile.py` | Token sign-in (right and wrong password), `/api/me/` flags for viewer, editor and admin, token revoke (401 afterwards, only your own token, POST only, new token on the next sign-in) |
 | `test_api_stats.py` | Analytics totals, top 10 owners, countries, scatter points, searches per day with empty days, filters (and 400), users split, cost and H100e per MW, hubs by single linkage and in km not degrees (60° north vs equator), empty database, login |
 | `test_weather.py` | Weather with XWeather mocked: success, shared cache, failures without the secret, 503 without keys, logging, cooling note |
@@ -589,7 +591,7 @@ accessibility scans) rather than with unit tests.
 ## Project structure
 
 ```
-ai_datacenter_map/       Django project: settings (from environment), root URLs, WSGI
+ai_datacenter_map/       Django project: settings (from environment), root URLs, WSGI, health check
 ai_datacenters/          The app
   models.py              Country (MultiPolygon), DataCenter (Point + LineString), AreaSearch (Polygon)
   spatial.py             All spatial queries (GeoDjango ORM)
@@ -646,18 +648,23 @@ Dockerfile, docker-compose.yml, entrypoint.sh, release.sh, requirements.txt, .en
   corrections; values are unchanged.
 - Country borders: [Natural Earth](https://www.naturalearthdata.com/)
   Admin 0 Countries 1:50m, public domain.
+- Current weather: [XWeather](https://www.xweather.com/) API (conditions).
 - Map tiles: © [OpenStreetMap](https://www.openstreetmap.org/copyright)
   contributors, ODbL.
 
 **Libraries**
 - [Leaflet](https://leafletjs.com/) (BSD 2-Clause),
   [Leaflet.markercluster](https://github.com/Leaflet/Leaflet.markercluster) (MIT),
-  [Bootstrap](https://getbootstrap.com/) (MIT).
+  [Leaflet.draw](https://github.com/Leaflet/Leaflet.draw) (MIT),
+  [Chart.js](https://www.chartjs.org/) (MIT),
+  [Bootstrap](https://getbootstrap.com/) (MIT),
+  [Apache Cordova](https://cordova.apache.org/) (Apache 2.0).
 - [Django](https://www.djangoproject.com/) (BSD),
   [Django REST Framework](https://www.django-rest-framework.org/) (BSD),
   [djangorestframework-gis](https://github.com/openwisp/django-rest-framework-gis) (MIT),
   [django-filter](https://github.com/carltongibson/django-filter) (BSD),
   [drf-spectacular](https://github.com/tfranzel/drf-spectacular) (BSD),
+  [django-cors-headers](https://github.com/adamchainz/django-cors-headers) (MIT),
   [gunicorn](https://gunicorn.org/) (MIT), [psycopg](https://www.psycopg.org/) (LGPL).
 - [PostGIS](https://postgis.net/), [Nginx](https://nginx.org/),
   [pgAdmin 4](https://www.pgadmin.org/).
