@@ -140,8 +140,10 @@ Dark mode: the Dark basemap, with the choropleth of MW per country (light mode i
 | A site popup (Colossus 2), opened from the Sites list | Filters as removable chips: owners Google and Meta, IT power ≥ 100 MW, capital cost ≥ $1B, H100e ≥ 50k |
 | ![Only sites in map view: 73 results in the central and eastern United States](docs/screenshots/in-map-view.png) | ![Panel explaining IT power, capital cost and H100 equivalents](docs/screenshots/measures-help.png) |
 | "Only sites in map view": the list shows the 73 sites in view and updates on pan | The ⓘ panel explaining the three measures |
-| ![Popup of Colossus 2 with the current weather and a free-air cooling note](docs/screenshots/weather-popup.png) | |
-| **Current weather** in the popup (XWeather): conditions, temperature, humidity, wind, and whether outside air could cool the site | |
+
+![Popup of Colossus 2 with the current weather and a free-air cooling note](docs/screenshots/weather-popup.png)
+
+**Current weather** in the popup (XWeather): conditions, temperature, humidity, wind, and whether outside air could cool the site.
 
 ### Spatial searches
 
