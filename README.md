@@ -231,7 +231,7 @@ The GiST spatial indexes on `location`, `nearest_link` and `geom`.
 | ![Sign-in page](docs/screenshots/login.png) | ![Create account page](docs/screenshots/signup.png) |
 | Sign in | Create an account |
 
-### iOS app (Simulator, iPhone 15, against the Azure API)
+### iOS app (Simulator, iPhone 15, using the app deployed on Azure)
 
 | | | |
 |---|---|---|
