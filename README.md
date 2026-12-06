@@ -531,30 +531,34 @@ accessibility scans) rather than with unit tests.
 ```
 ai_datacenter_map/       Django project: settings (from environment), root URLs, WSGI
 ai_datacenters/          The app
-  models.py              Country (MultiPolygon), DataCenter (Point + LineString)
+  models.py              Country (MultiPolygon), DataCenter (Point + LineString), AreaSearch (Polygon)
   spatial.py             All spatial queries (GeoDjango ORM)
-  api.py                 REST endpoints (DRF)
-  views.py               HTML pages: map, sign-up
+  stats.py               Analytics totals (GROUP BY queries through the ORM)
+  weather.py             Current weather from XWeather, called on the server and cached
+  api.py                 REST endpoints (DRF), including token revoke, /api/me/ and sign-up
+  views.py               HTML pages: map, analytics, sign-up
   serializers.py         GeoJSON serializers, query-parameter validation
   forms.py               Login and sign-up forms (Bootstrap styling)
   filters.py             List filters, bounding-box parsing
-  permissions.py         IsStaffOrReadOnly
+  permissions.py         ReadOrModelPermissions (read for any account, writes need the model permission)
   admin.py               GIS admin (staff CRUD)
   geocoding.py           Nominatim fallback chain (development only)
   management/commands/   geocode_datacenters, import_datacenters, load_countries, seed_users
   migrations/            Database schema
   tests/                 pytest suite
-templates/               base and map pages
+templates/               base, map and analytics pages
   registration/          Login and sign-up pages
   includes/field.html    One form field with its label and errors
-static/                  css/app.css, img/favicon.svg, js/ (map page scripts, one per part,
-                         sharing window.AIDC: core, map, filters, nearby, area, layers, ui;
-                         theme.js sets light or dark mode on every page)
+static/                  css/app.css, img/favicon.svg, js/ (one script per part, sharing
+                         window.AIDC: core, map, filters, nearby, area, layers, ui, editor;
+                         analytics.js draws the charts; theme.js sets light or dark mode
+                         on every page)
 data/                    Geocoded sites CSV, manual coordinate overrides, Natural Earth borders
 docs/                    Architecture, schema, spatial SQL, screenshots
 nginx/default.conf.template  Reverse proxy config (UPSTREAM_HOST, FORWARDED_PROTO filled in at start-up)
 pgadmin/servers.json     Pre-registered pgAdmin server
 mobile/                  Cordova iOS app (the website's pages, scripts and styles) and its browser preview (see mobile/README.md)
+deploy/azure/            deploy.sh (Azure Container Apps), azure.env.example, README.md
 Dockerfile, docker-compose.yml, entrypoint.sh, release.sh, requirements.txt, .env.example, pytest.ini, .coveragerc
 ```
 
