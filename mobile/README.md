@@ -101,13 +101,24 @@ use the browser's developer tools (Network › Offline) after a first visit.
 
 Xcode is needed, so this runs on the host, not in Docker.
 
+Requirements: a Mac with Xcode 15 or newer and an iOS Simulator runtime
+(Xcode › Settings › Components), and Node.js 20.17+ or 22.9+ (what
+Cordova 13 and cordova-ios 8 need). `cordova requirements ios` checks them;
+its `ios-deploy` line matters only for a real iPhone, not the Simulator.
+
 ```bash
 npm install -g cordova@13.0.0
 cd mobile/app
-cordova prepare ios          # cordova-ios 8, the plugins and the website files
+cordova prepare ios          # first time: installs cordova-ios 8 and the file plugin
+                             # from package.json and creates platforms/ios;
+                             # every time: copies the website files into www/web/
 cordova build ios --emulator
 open platforms/ios/App.xcworkspace   # then pick an iPhone Simulator and Run
 ```
+
+`cordova build ios --emulator --release` makes an optimised build in
+`platforms/ios/build/Release-iphonesimulator/AI Data Centers.app`; zipped, it
+installs on any Mac's Simulator with `xcrun simctl install booted`.
 
 Or install the build on a booted Simulator yourself:
 
