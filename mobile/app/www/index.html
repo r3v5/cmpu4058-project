@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- Scripts only from the app itself. connect-src: the API (same origin in the
-       browser preview, http://localhost from the iOS Simulator). -->
+       browser preview, the Azure app in the iOS app). -->
   <meta http-equiv="Content-Security-Policy"
         content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
                  img-src 'self' data: blob: https://tile.openstreetmap.org;
-                 connect-src 'self' http://localhost;
+                 connect-src 'self' https://nginx.bravecliff-50118da8.spaincentral.azurecontainerapps.io;
                  object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Map · AI Data Center Map</title>
   <!-- Sets light or dark mode before the page is drawn (the website's theme.js). -->

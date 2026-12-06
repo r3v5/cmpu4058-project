@@ -78,8 +78,9 @@ mobile/
 
 ## Run it
 
-Start the main stack first (`docker compose up -d` in the repository root).
-Sign in with an account from the website (see Test credentials in the main
+The iOS app uses the Azure app; the browser build uses the local stack, so
+start it first (`docker compose up -d` in the repository root). Sign in with
+an account from the website (see Test credentials in the main
 README), or create one with **Sign up**. An Editor or the admin sees the Edit tab.
 
 ### Browser build (Docker)
@@ -115,17 +116,20 @@ xcrun simctl install booted "platforms/ios/build/Debug-iphonesimulator/AI Data C
 xcrun simctl launch booted com.tud.aidatacenters
 ```
 
-The Simulator shares the Mac's network, so `http://localhost` is the local
-stack. The API must allow the app's origin: `CORS_ALLOWED_ORIGINS=app://localhost`
-in `.env` (as in `.env.example`), then `docker compose up -d --force-recreate web`.
+The iOS app uses the Azure app
+(`https://nginx.bravecliff-50118da8.spaincentral.azurecontainerapps.io`), set
+in `API_BASE_URL` in `www/js/client.js`, in `connect-src` in the CSP of each
+page in `www/`, and in an `<access>` line in `config.xml`. Azure allows the
+app's origin `app://localhost` (`CORS_ORIGINS` in `deploy/azure/deploy.sh`).
 
-For the cloud, set `API_BASE_URL` in `www/js/client.js` to the HTTPS address of
-the Azure app. Add the same address to `connect-src` in the CSP of each page in
-`www/` and to an `<access>` line in `config.xml`. Azure already allows
-`app://localhost` (`deploy/azure/deploy.sh`).
+To use the local stack from the Simulator instead, put `http://localhost` in
+those three places: the Simulator shares the Mac's network, and App Transport
+Security allows plain HTTP to the local network. The local API must allow the
+app's origin: `CORS_ALLOWED_ORIGINS=app://localhost` in `.env` (as in
+`.env.example`), then `docker compose up -d --force-recreate web`.
 
 A real iPhone needs signing in Xcode (Signing & Capabilities, a free Apple ID
-works for your own device) and the HTTPS API address. An iPhone cannot reach
+works for your own device). It works with the Azure address; it cannot reach
 the Mac's `localhost`.
 
 ## Manual check on iOS

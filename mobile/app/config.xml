@@ -13,7 +13,7 @@
     <hook type="before_prepare" src="hooks/copy-web.js" />
 
     <!-- Only the API and the map tiles; no other site may be loaded. -->
-    <access origin="http://localhost" />
+    <access origin="https://nginx.bravecliff-50118da8.spaincentral.azurecontainerapps.io" />
     <access origin="https://tile.openstreetmap.org" />
     <!-- Links in the map attribution open in Safari. -->
     <allow-intent href="https://www.openstreetmap.org/*" />
@@ -36,8 +36,9 @@
         <edit-config file="*-Info.plist" mode="merge" target="LSSupportsOpeningDocumentsInPlace">
             <true/>
         </edit-config>
-        <!-- The iOS Simulator shares the Mac's network, so http://localhost is the local stack.
-             Plain HTTP only to the local network; the Azure address is HTTPS. -->
+        <!-- The app uses the Azure app over HTTPS. To use the local stack instead
+             (the iOS Simulator shares the Mac's network, http://localhost), plain
+             HTTP is allowed to the local network only. -->
         <edit-config file="*-Info.plist" mode="merge" target="NSAppTransportSecurity">
             <dict>
                 <key>NSAllowsLocalNetworking</key>

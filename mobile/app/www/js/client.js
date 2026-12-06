@@ -3,7 +3,7 @@
  * The website's own scripts (www/web/js, copied from static/js) call the
  * API through this when it is there (see core.js and analytics.js):
  * - the API address: same origin in the browser preview (its server passes
- *   /api/ on), http://localhost from the iOS Simulator (the Mac's network);
+ *   /api/ on), the Azure app in the iOS app;
  * - "Authorization: Token <key>" instead of the website's session cookie;
  * - a copy of every GET answer, used when the server cannot be reached
  *   (with a notice saying how old it is);
@@ -14,9 +14,10 @@
 
 (() => {
   const IS_NATIVE = Boolean(window.cordova && window.cordova.platformId !== "browser");
-  // For the cloud: the HTTPS address of the Azure app here, in the CSP
-  // connect-src of each page, and in an <access> line in config.xml.
-  const API_BASE_URL = IS_NATIVE ? "http://localhost" : "";
+  // The Azure app (deploy/azure/deploy.sh). Also in the CSP connect-src of
+  // each page and in an <access> line in config.xml. To use the local stack
+  // from the iOS Simulator instead, put "http://localhost" in all three.
+  const API_BASE_URL = IS_NATIVE ? "https://nginx.bravecliff-50118da8.spaincentral.azurecontainerapps.io" : "";
 
   const KEYS = { token: "aidc.app.token", user: "aidc.app.user", index: "aidc.app.cache", entry: "aidc.app.cache:" };
   // Saved answers kept at most; the oldest go first.
