@@ -9,6 +9,7 @@ from django_filters import MultipleChoiceFilter, NumberFilter
 from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
 from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.decorators import action, api_view
+from rest_framework.authtoken.models import Token
 from rest_framework.exceptions import ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -358,3 +359,41 @@ def stats_view(request: Request):
         "efficiency": stats.efficiency_by_owner(sites),
         "hubs": stats.hubs(sites),
     })
+
+
+PERMISSIONS = {"add": "add_datacenter", "change": "change_datacenter", "delete": "delete_datacenter"}
+
+
+@extend_schema(
+    responses=inline_serializer(
+        "Me",
+        {
+            "username": serializers.CharField(),
+            "can_add": serializers.BooleanField(),
+            "can_change": serializers.BooleanField(),
+            "can_delete": serializers.BooleanField(),
+        },
+    )
+)
+@api_view(["GET"])
+def me(request: Request):
+    """The logged-in user and what they may do with sites.
+
+    The mobile app shows its editing controls from these flags; the API
+    still checks the same permissions on every write.
+    """
+    user = request.user
+    flags = {f"can_{verb}": user.has_perm(f"ai_datacenters.{codename}") for verb, codename in PERMISSIONS.items()}
+    return Response({"username": user.get_username(), **flags})
+
+
+@extend_schema(request=None, responses={204: None})
+@api_view(["POST"])
+def revoke_token(request: Request):
+    """Log out of the mobile app: delete the user's API token.
+
+    The token stops working at once, on every device that holds it; the
+    next login through /api/token/ creates a new one.
+    """
+    Token.objects.filter(user=request.user).delete()
+    return Response(status=status.HTTP_204_NO_CONTENT)

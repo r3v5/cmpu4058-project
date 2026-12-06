@@ -20,6 +20,8 @@ urlpatterns = [
     path("api/filters/", api.filter_options, name="filter-options"),
     path("api/stats/", api.stats_view, name="stats"),
     path("api/token/", obtain_auth_token, name="api-token"),
+    path("api/token/revoke/", api.revoke_token, name="api-token-revoke"),
+    path("api/me/", api.me, name="me"),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="ai_datacenters:schema"), name="docs"),
     path("api/", include(router.urls)),

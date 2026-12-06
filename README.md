@@ -400,12 +400,15 @@ OpenAPI 3 schema is at <http://localhost/api/schema/>.
 
 Base URL `http://localhost/api/`. Every endpoint needs authentication: the
 browser session (after signing in), or a token in the header
-`Authorization: Token <key>`. Responses are JSON; site lists are GeoJSON
+`Authorization: Token <key>`. A missing, wrong or revoked token is a 401; a
+signed-in account without the permission for a write gets a 403. Responses are JSON; site lists are GeoJSON
 `FeatureCollection`s with `Point` geometries.
 
 | Method and path | Description | Who |
 |---|---|---|
 | `POST /api/token/` | Body `username`, `password`; returns `{"token": "..."}` | anyone |
+| `POST /api/token/revoke/` | Sign out of the app: deletes your token on the server (every copy stops working); 204. The next `POST /api/token/` makes a new one | logged in |
+| `GET /api/me/` | `{"username", "can_add", "can_change", "can_delete"}`: what you may do with sites (the app shows its editing controls from these) | logged in |
 | `GET /api/datacenters/` | All sites, filtered by the parameters below | logged in |
 | `POST /api/datacenters/` | Create a site (GeoJSON Feature). Unknown or derived properties (`country`, `nearest_km`, ...) are a 400 | `add_datacenter` (Editor, admin) |
 | `GET /api/datacenters/{id}/` | One site | logged in |
@@ -482,7 +485,7 @@ The tests run inside the `web` container against a real PostGIS test
 database, because the spatial queries need PostGIS. They use small
 hand-made geometries (a square "Testland" country and points at known
 distances), so the expected results are exact. Nominatim is mocked; no test
-uses the network. Line coverage of the app code is 93% (`.coveragerc` leaves out
+uses the network. Line coverage of the app code is 94% (`.coveragerc` leaves out
 the tests and migrations); the gap is the development-only geocoding command, which
 calls Nominatim.
 
@@ -495,6 +498,7 @@ calls Nominatim.
 | `test_api_list.py` | GeoJSON list, every filter, bounding box, search, 400 on bad values |
 | `test_api_spatial.py` | Nearest, radius + buffer, containment, country stats, parameter validation |
 | `test_api_area.py` | Area search: inside/outside, spheroid area, margin (ST_Buffer), filters, saved per user and private, invalid shapes (crossing edges, holes, too few or too many corners, date line), CSRF and token |
+| `test_api_mobile.py` | Token sign-in (right and wrong password), `/api/me/` flags for viewer, editor and admin, token revoke (401 afterwards, only your own token, POST only, new token on the next sign-in) |
 | `test_api_stats.py` | Analytics totals, top 10 owners, countries, scatter points, searches per day with empty days, filters (and 400), users split, cost and H100e per MW, hubs by single linkage and in km not degrees (60° north vs equator), empty database, login |
 | `test_weather.py` | Weather with XWeather mocked: success, shared cache, failures without the secret, 503 without keys, logging, cooling note |
 | `test_permissions.py` | Roles: anonymous, viewer, editor (no delete), admin; PATCH and full PUT (missing required field or location: 400); CSRF on session writes, token writes; unknown, derived and off-globe values rejected; a move updates other sites' nearest site |
