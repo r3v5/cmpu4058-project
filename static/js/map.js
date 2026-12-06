@@ -31,6 +31,7 @@
   const BASEMAPS = { standard: "Standard", dark: "Dark" };
   function setBasemap(name) {
     map.getPane("tilePane").dataset.basemap = name;
+    mapElement.dataset.basemap = name; // lines and marks take colours that show on it (app.css)
   }
 
   map.createPane("choropleth").style.zIndex = 350; // below the markers and results

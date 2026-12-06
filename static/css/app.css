@@ -319,13 +319,17 @@ ol.site-list button::before { content: counter(result) "  "; font-weight: 700; c
 .point-popup h2 { margin: 0 2rem .25rem 0; }
 
 /* Shapes drawn on the map. Their colours come from these classes (CSS wins
-   over the SVG attributes Leaflet writes), so they follow the theme. The
-   fill of a site circle and a country is its data colour, set in JS. */
+   over the SVG attributes Leaflet writes). Lines and outlines follow the
+   basemap, not the page theme: dark mode with the Standard basemap still
+   has light tiles, where light lines would not show. The fill of a site
+   circle and a country is its data colour, set in JS. */
+#map { --map-ink: #1b2627; --map-muted: #4a5859; --map-halo: #ffffff; }
+#map[data-basemap="dark"] { --map-ink: #e6efef; --map-muted: #a7b9ba; --map-halo: #152020; }
 .site-circle { stroke: var(--app-site-stroke); }
-.country-shape { stroke: var(--app-ink); }
-.link-line { stroke: var(--app-muted); }
-.result-line, .result-outline { stroke: var(--app-ink); }
-.result-area { stroke: var(--app-ink); fill: var(--app-ink); }
+.country-shape { stroke: var(--map-ink); }
+.link-line { stroke: var(--map-muted); }
+.result-line, .result-outline { stroke: var(--map-ink); }
+.result-area { stroke: var(--map-ink); fill: var(--map-ink); }
 /* Editing (editor.js): the location pin, and a crosshair while picking. */
 .edit-pin { border-radius: 50%; background: var(--app-accent); border: 3px solid #fff; box-shadow: 0 0 0 2px var(--app-ink), var(--app-shadow); cursor: move; }
 #map.picking, #map.picking .leaflet-interactive { cursor: crosshair; }
@@ -362,7 +366,7 @@ ol.site-list button::before { content: counter(result) "  "; font-weight: 700; c
 /* Colour steps under the size circles: one swatch and label per step. */
 .colour-steps { display: grid; grid-template-columns: auto 1fr; gap: .125rem .375rem; margin-top: .375rem; text-align: left; font-size: .75rem; }
 .colour-steps .swatch { width: .9rem; height: .9rem; border-radius: 50%; border: 1px solid var(--app-site-stroke); align-self: center; }
-.query-point { color: var(--app-ink); font-size: 24px; font-weight: 700; line-height: 24px; text-align: center; text-shadow: 0 0 3px var(--app-surface), 0 0 3px var(--app-surface); }
+.query-point { color: var(--map-ink); font-size: 24px; font-weight: 700; line-height: 24px; text-align: center; text-shadow: 0 0 3px var(--map-halo), 0 0 3px var(--map-halo); }
 
 .map-panel, .map-legend, .map-toggles {
   background: var(--app-surface); color: var(--app-ink); border: 1px solid var(--app-border); border-radius: var(--app-radius);
