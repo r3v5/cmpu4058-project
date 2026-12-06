@@ -231,6 +231,31 @@ The GiST spatial indexes on `location`, `nearest_link` and `geom`.
 | ![Sign-in page](docs/screenshots/login.png) | ![Create account page](docs/screenshots/signup.png) |
 | Sign in | Create an account |
 
+### iOS app (Simulator, iPhone 15, against the Azure API)
+
+| | | |
+|---|---|---|
+| <img src="docs/screenshots/ios/ios-signin.png" alt="Sign-in page" width="240"> | <img src="docs/screenshots/ios/ios-signup.png" alt="Create account form" width="240"> | <img src="docs/screenshots/ios/ios-map.png" alt="World map with clustered sites" width="240"> |
+| Sign in | Sign up (read-only account) | Map after sign-in |
+| <img src="docs/screenshots/ios/ios-search.png" alt="Search for Meta: 17 results" width="240"> | <img src="docs/screenshots/ios/ios-filters.png" alt="Filter panel with power, cost and H100e minimums" width="240"> | <img src="docs/screenshots/ios/ios-owner-picker.png" alt="iOS multi-select list of owners" width="240"> |
+| Search | Filters | Owner list (iOS picker) |
+| <img src="docs/screenshots/ios/ios-filter-chips.png" alt="Owner and country filter chips above the map" width="240"> | <img src="docs/screenshots/ios/ios-sites-list.png" alt="Explore sites panel with the sites list" width="240"> | <img src="docs/screenshots/ios/ios-measures-help.png" alt="What the measures mean popover" width="240"> |
+| Active filters as chips | Sites list | What the measures mean |
+| <img src="docs/screenshots/ios/ios-nearest-map.png" alt="Lines from a tapped point to the five nearest sites" width="240"> | <img src="docs/screenshots/ios/ios-nearest.png" alt="Nearest 5 sites list with distances" width="240"> | <img src="docs/screenshots/ios/ios-within-radius.png" alt="Radius search circle over the central United States" width="240"> |
+| Nearest 5 on the map | Nearest 5 list | Within a radius |
+| <img src="docs/screenshots/ios/ios-country-here.png" alt="United States outline after Country here" width="240"> | <img src="docs/screenshots/ios/ios-area-rectangle.png" alt="Rectangle drawn around Columbus, Ohio" width="240"> | <img src="docs/screenshots/ios/ios-area.png" alt="Area tab: 3 sites in the area with MW, cost and area, CSV button, site list and recent areas" width="240"> |
+| Country at a point | Area search: rectangle | Area result, CSV and recent areas |
+| <img src="docs/screenshots/ios/ios-layers.png" alt="Layers panel with basemap, choropleth, cluster links and legend" width="240"> | <img src="docs/screenshots/ios/ios-cluster-links.png" alt="Lines joining each site to its nearest other site" width="240"> | <img src="docs/screenshots/ios/ios-choropleth.png" alt="Countries shaded by total MW" width="240"> |
+| Layers and legend | Cluster links | Choropleth |
+| <img src="docs/screenshots/ios/ios-weather.png" alt="Meta Prometheus popup with current weather" width="240"> | <img src="docs/screenshots/ios/ios-charts-tiles.png" alt="Analytics stat tiles" width="240"> | <img src="docs/screenshots/ios/ios-charts-tooltip.png" alt="IT power by country chart with a tooltip" width="240"> |
+| Site popup with weather | Charts: headline numbers | Charts: tap for a tooltip |
+| <img src="docs/screenshots/ios/ios-charts-scatter.png" alt="Capital cost against IT power scatter chart" width="240"> | <img src="docs/screenshots/ios/ios-charts-hubs.png" alt="Biggest hubs bar chart" width="240"> | <img src="docs/screenshots/ios/ios-charts-searches.png" alt="Area searches per day chart" width="240"> |
+| Charts: cost against power | Charts: biggest hubs | Charts: area searches per day |
+| <img src="docs/screenshots/ios/ios-dark-map.png" alt="Map in dark mode" width="240"> | <img src="docs/screenshots/ios/ios-dark-weather.png" alt="Google Omaha popup with weather in dark mode" width="240"> | <img src="docs/screenshots/ios/ios-dark-choropleth.png" alt="Choropleth in dark mode" width="240"> |
+| Dark mode | Dark mode: weather | Dark mode: choropleth |
+
+More: [area-polygon](docs/screenshots/ios/ios-area-polygon.png), [charts-owners](docs/screenshots/ios/ios-charts-owners.png), [charts-users](docs/screenshots/ios/ios-charts-users.png), [charts-per-mw](docs/screenshots/ios/ios-charts-per-mw.png), [dark-popup](docs/screenshots/ios/ios-dark-popup.png), [dark-cluster-links](docs/screenshots/ios/ios-dark-cluster-links.png), [dark-signin](docs/screenshots/ios/ios-dark-signin.png).
+
 ## Technology stack
 
 | Layer | Technology |
