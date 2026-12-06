@@ -1,0 +1,10 @@
+# Made by Cordova from package.json and config.xml: `cordova prepare` makes them again.
+node_modules/
+platforms/
+plugins/
+# Copied from the website's static/ by hooks/copy-web.js at every prepare.
+www/web/
+.DS_Store
+# Signing material must never be committed
+*.mobileprovision
+*.p12

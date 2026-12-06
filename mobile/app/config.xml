@@ -1,0 +1,48 @@
+<?xml version='1.0' encoding='utf-8'?>
+<widget id="com.tud.aidatacenters" version="1.0.0" xmlns="http://www.w3.org/ns/widgets">
+    <name>AI Data Centers</name>
+    <description>
+        The AI Data Center Map website as an iPhone app: the same map, searches,
+        area drawing, layers, charts and site editing, on the same API.
+    </description>
+    <author href="https://github.com/">AI Data Center Map</author>
+
+    <content src="index.html" />
+
+    <!-- Copies the website's scripts and styles into www/web/ before every build. -->
+    <hook type="before_prepare" src="hooks/copy-web.js" />
+
+    <!-- Only the API and the map tiles; no other site may be loaded. -->
+    <access origin="http://localhost" />
+    <access origin="https://tile.openstreetmap.org" />
+    <!-- Links in the map attribution open in Safari. -->
+    <allow-intent href="https://www.openstreetmap.org/*" />
+    <allow-intent href="https://epoch.ai/*" />
+
+    <preference name="Orientation" value="default" />
+    <preference name="target-device" value="universal" />
+    <preference name="BackgroundColor" value="0xff0f5e63" />
+
+    <platform name="ios">
+        <!-- Pages load from app://localhost; that is the Origin the API sees (CORS_ALLOWED_ORIGINS). -->
+        <preference name="scheme" value="app" />
+        <preference name="hostname" value="localhost" />
+        <icon src="res/icon/ios/icon-1024.png" width="1024" height="1024" />
+        <!-- Area search CSV files are saved in the app's Documents folder; these
+             show that folder in the Files app (On My iPhone > AI Data Centers). -->
+        <edit-config file="*-Info.plist" mode="merge" target="UIFileSharingEnabled">
+            <true/>
+        </edit-config>
+        <edit-config file="*-Info.plist" mode="merge" target="LSSupportsOpeningDocumentsInPlace">
+            <true/>
+        </edit-config>
+        <!-- The iOS Simulator shares the Mac's network, so http://localhost is the local stack.
+             Plain HTTP only to the local network; the Azure address is HTTPS. -->
+        <edit-config file="*-Info.plist" mode="merge" target="NSAppTransportSecurity">
+            <dict>
+                <key>NSAllowsLocalNetworking</key>
+                <true/>
+            </dict>
+        </edit-config>
+    </platform>
+</widget>

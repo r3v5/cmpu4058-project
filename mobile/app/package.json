@@ -1,0 +1,22 @@
+{
+  "name": "com.tud.aidatacenters",
+  "displayName": "AI Data Centers",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The AI Data Center Map website as an iPhone app, on the same API.",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "cordova-browser": "^7.0.0",
+    "cordova-ios": "^8.2.0",
+    "cordova-plugin-file": "^8.1.3"
+  },
+  "cordova": {
+    "platforms": [
+      "browser",
+      "ios"
+    ],
+    "plugins": {
+      "cordova-plugin-file": {}
+    }
+  }
+}

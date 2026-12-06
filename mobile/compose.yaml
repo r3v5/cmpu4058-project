@@ -1,0 +1,29 @@
+# Browser build and preview of the mobile app.
+#   docker compose run --rm cordova cordova prepare browser
+#   docker compose run --rm cordova cordova build browser
+#   docker compose up -d preview        # http://localhost:8000
+# The preview passes /api/ to the main stack on http://localhost (start it first).
+services:
+  cordova:
+    build:
+      context: .
+      dockerfile: Dockerfile.cordova
+    working_dir: /workspace
+    volumes:
+      - ./app:/workspace
+      # The website's static files, copied into the app by hooks/copy-web.js.
+      - ../static:/static:ro
+      - npm_cache:/root/.npm
+
+  preview:
+    image: nginx:1.27-alpine
+    ports:
+      - "127.0.0.1:8000:80"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./app/platforms/browser/www:/usr/share/nginx/html:ro
+      - ./preview.conf:/etc/nginx/conf.d/default.conf:ro
+
+volumes:
+  npm_cache:
