@@ -1,0 +1,10 @@
+/* App-only additions to the website's styles (web/css/app.css). */
+
+/* Offline with saved data, or a saved file: one line under the header. */
+.app-notice {
+  flex: 0 0 auto; margin: 0; padding: .4rem 1rem; font-size: .875rem;
+  background: var(--app-surface-2); color: var(--app-ink); border-bottom: 3px solid var(--app-accent);
+}
+
+/* No grey flash when a button is tapped. */
+* { -webkit-tap-highlight-color: transparent; }

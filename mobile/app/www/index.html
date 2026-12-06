@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Scripts only from the app itself. connect-src: the API (same origin in the
+       browser preview, http://localhost from the iOS Simulator). -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
+                 img-src 'self' data: blob: https://tile.openstreetmap.org;
+                 connect-src 'self' http://localhost;
+                 object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Map · AI Data Center Map</title>
+  <!-- Sets light or dark mode before the page is drawn (the website's theme.js). -->
+  <script src="web/js/theme.js"></script>
+  <link rel="stylesheet" href="lib/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="lib/leaflet/leaflet.css">
+  <link rel="stylesheet" href="lib/leaflet.markercluster/MarkerCluster.css">
+  <link rel="stylesheet" href="lib/leaflet-draw/leaflet.draw.css">
+  <link rel="stylesheet" href="web/css/app.css">
+  <link rel="stylesheet" href="css/app-shell.css">
+</head>
+<!-- The website's map page (templates/map.html) with the same element ids, so
+     the website's scripts run on it unchanged. shell.js fills what the
+     template fills on the server: owners, countries and the Edit tab. -->
+<body class="map-body" data-page="map">
+  <a class="visually-hidden-focusable skip-link" href="#main">Skip to main content</a>
+  <header class="app-header">
+    <nav class="navbar px-3 py-1" aria-label="Main">
+      <button class="btn btn-outline-light d-lg-none me-2" type="button" data-bs-toggle="offcanvas"
+              data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Open sites list and nearby search">
+        <span aria-hidden="true">☰</span>
+      </button>
+      <a class="navbar-brand fw-bold text-uppercase" href="index.html">
+        <span class="d-sm-none">AI Data Centers</span><span class="d-none d-sm-inline">AI Data Center Map</span>
+      </a>
+      <ul class="page-links">
+        <!-- On phones the title is the link to the map: no room for both. -->
+        <li class="d-none d-sm-block"><a href="index.html" aria-current="page">Map</a></li>
+        <li><a href="analytics.html">Charts</a></li>
+      </ul>
+      <div class="d-flex align-items-center gap-2">
+        <button class="btn btn-outline-light btn-sm theme-toggle" type="button" id="theme-toggle" aria-pressed="false">
+          <span class="theme-icon" aria-hidden="true"></span><span class="visually-hidden">Dark mode</span>
+        </button>
+        <span class="d-none d-sm-inline" id="nav-username"></span>
+        <button class="btn btn-light btn-sm" type="button" id="logout">Log out</button>
+      </div>
+    </nav>
+  </header>
+  <!-- Offline with saved data, or a saved file (client.js). -->
+  <p class="app-notice" id="app-notice" role="status" hidden></p>
+  <main id="main" tabindex="-1" class="map-main">
+  <h1 class="visually-hidden">Map of AI data centers</h1>
+  <section id="sidebar" class="offcanvas-lg offcanvas-start" tabindex="-1" aria-labelledby="sidebar-title">
+    <div class="offcanvas-header">
+      <h2 id="sidebar-title" class="offcanvas-title h5 text-uppercase">Explore sites</h2>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Close panel"></button>
+    </div>
+    <div class="offcanvas-body">
+      <ul class="nav nav-tabs nav-fill mb-3" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active" id="tab-sites" data-bs-toggle="tab" data-bs-target="#pane-sites"
+                  type="button" role="tab" aria-controls="pane-sites" aria-selected="true">Sites list</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="tab-nearby" data-bs-toggle="tab" data-bs-target="#pane-nearby"
+                  type="button" role="tab" aria-controls="pane-nearby" aria-selected="false">Nearby</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="tab-area" data-bs-toggle="tab" data-bs-target="#pane-area"
+                  type="button" role="tab" aria-controls="pane-area" aria-selected="false">Area</button>
+        </li>
+              <li class="nav-item" role="presentation">
+          <button class="nav-link" id="tab-edit" data-bs-toggle="tab" data-bs-target="#pane-edit"
+                  type="button" role="tab" aria-controls="pane-edit" aria-selected="false">Edit</button>
+        </li>
+      </ul>
+
+      <div class="tab-content">
+        <section class="tab-pane show active" id="pane-sites" role="tabpanel" aria-labelledby="tab-sites" tabindex="0">
+          <p class="text-secondary small">Sites that match the search and filters. Select one to show it on the map.</p>
+          <ul class="site-list" id="sites-list"></ul>
+        </section>
+
+        <section class="tab-pane" id="pane-nearby" role="tabpanel" aria-labelledby="tab-nearby" tabindex="0">
+          <p id="query-point">No point chosen yet. Click the map, or search around the map centre.</p>
+          <button class="btn btn-outline-primary w-100 mb-3" type="button" id="use-centre">Use map centre</button>
+          <div class="d-grid gap-2">
+            <button class="btn btn-primary" type="button" id="run-nearest" disabled>Nearest 5 sites</button>
+            <form class="d-grid gap-2" id="within-form" novalidate>
+              <div>
+                <label class="form-label mb-1" for="within-km">Radius (km)</label>
+                <input class="form-control" id="within-km" type="number" min="1" max="5000" step="any" value="500"
+                       inputmode="decimal" aria-describedby="within-help within-error">
+                <div class="form-text" id="within-help">From 1 to 5000 km.</div>
+                <div class="field-error" id="within-error" hidden></div>
+              </div>
+              <button class="btn btn-primary" type="submit" id="run-within" disabled>Find within 500 km</button>
+            </form>
+            <button class="btn btn-outline-primary" type="button" id="run-country" disabled>Country here</button>
+            <button class="btn btn-outline-primary" type="button" id="clear-point" hidden>Clear point and results</button>
+          </div>
+          <div class="mt-3" id="spatial-results" aria-live="polite">
+            <h2 class="h6 text-uppercase" id="results-heading" hidden></h2>
+            <p class="small text-secondary mb-2" id="results-note" hidden>Only sites that match your search and filters.</p>
+            <ol class="site-list" id="results"></ol>
+          </div>
+        </section>
+
+        <section class="tab-pane" id="pane-area" role="tabpanel" aria-labelledby="tab-area" tabindex="0">
+          <p class="small text-secondary" id="area-help">
+            Draw an area on the map to list the sites inside it, or use the part of the map you can see.
+          </p>
+          <div class="d-grid gap-2">
+            <button class="btn btn-primary" type="button" id="draw-polygon" aria-describedby="area-help">Draw a shape</button>
+            <button class="btn btn-outline-primary" type="button" id="draw-rectangle" aria-describedby="area-help">Draw a rectangle</button>
+            <button class="btn btn-outline-primary" type="button" id="area-from-view">Use map view as area</button>
+            <div>
+              <label class="form-label mb-1" for="area-km">Also include sites within (km)</label>
+              <input class="form-control" id="area-km" type="number" min="0" max="500" step="any" value="0"
+                     inputmode="decimal" aria-describedby="area-km-help area-km-error">
+              <div class="form-text" id="area-km-help">Of the area's edge, from 0 to 500 km. 0 = only inside the area.</div>
+              <div class="field-error" id="area-km-error" hidden></div>
+            </div>
+          </div>
+          <p class="small text-secondary mt-2 mb-0" id="drawing-help" hidden role="status"></p>
+          <div class="mt-3" id="area-results" aria-live="polite">
+            <h2 class="h6 text-uppercase" id="area-heading" hidden></h2>
+            <p class="mb-2" id="area-summary" hidden></p>
+            <p class="small text-secondary mb-2" id="area-note" hidden>Only sites that match your search and filters.</p>
+            <div class="d-flex gap-2 mb-2" id="area-actions" hidden>
+              <button class="btn btn-outline-primary flex-grow-1" type="button" id="area-csv">Download CSV</button>
+              <button class="btn btn-outline-primary flex-grow-1" type="button" id="area-clear">Clear area</button>
+            </div>
+            <ol class="site-list" id="area-sites"></ol>
+          </div>
+          <h2 class="h6 text-uppercase mt-3">Your recent areas</h2>
+          <ol class="site-list" id="area-history"></ol>
+        </section>
+        <section class="tab-pane" id="pane-edit" role="tabpanel" aria-labelledby="tab-edit" tabindex="0">
+          <p class="small text-secondary" id="edit-intro"></p>
+          <button class="btn btn-primary w-100 mb-3" type="button" id="edit-new">Add a new site</button>
+          <p class="mb-2" id="edit-status" role="status"></p>
+          <form id="site-form" novalidate hidden aria-labelledby="site-form-title">
+            <h2 class="h6 text-uppercase" id="site-form-title">Add a site</h2>
+            <p class="small text-secondary">Fields marked * are required.</p>
+            <div class="mb-2">
+              <label class="form-label mb-1" for="sf-name">Name *</label>
+              <input class="form-control" id="sf-name" name="name" required maxlength="200" autocomplete="off" aria-describedby="sf-name-error">
+              <div class="field-error" id="sf-name-error" hidden></div>
+            </div>
+            <div class="mb-2">
+              <label class="form-label mb-1" for="sf-owner">Owner *</label>
+              <input class="form-control" id="sf-owner" name="owner" required maxlength="100" autocomplete="off" aria-describedby="sf-owner-error">
+              <div class="field-error" id="sf-owner-error" hidden></div>
+            </div>
+            <div class="mb-2">
+              <label class="form-label mb-1" for="sf-users">Users</label>
+              <input class="form-control" id="sf-users" name="users" autocomplete="off" aria-describedby="sf-users-help sf-users-error">
+              <div class="form-text" id="sf-users-help">Organisations using the site, separated by commas.</div>
+              <div class="field-error" id="sf-users-error" hidden></div>
+            </div>
+            <div class="mb-2">
+              <label class="form-label mb-1" for="sf-power_mw">IT power (MW) *</label>
+              <input class="form-control" id="sf-power_mw" name="power_mw" type="number" min="0" step="any" required inputmode="decimal" aria-describedby="sf-power_mw-help sf-power_mw-error">
+              <div class="form-text" id="sf-power_mw-help">0 for a site that is not running yet.</div>
+              <div class="field-error" id="sf-power_mw-error" hidden></div>
+            </div>
+            <div class="mb-2">
+              <label class="form-label mb-1" for="sf-capital_cost_busd">Capital cost ($ billion) *</label>
+              <input class="form-control" id="sf-capital_cost_busd" name="capital_cost_busd" type="number" min="0" step="any" required inputmode="decimal" aria-describedby="sf-capital_cost_busd-error">
+              <div class="field-error" id="sf-capital_cost_busd-error" hidden></div>
+            </div>
+            <div class="mb-2">
+              <label class="form-label mb-1" for="sf-h100e">H100 equivalents</label>
+              <input class="form-control" id="sf-h100e" name="h100e" type="number" min="0" step="any" inputmode="decimal" aria-describedby="sf-h100e-error">
+              <div class="field-error" id="sf-h100e-error" hidden></div>
+            </div>
+            <div class="mb-2">
+              <label class="form-label mb-1" for="sf-address">Address</label>
+              <input class="form-control" id="sf-address" name="address" maxlength="300" autocomplete="off" aria-describedby="sf-address-error">
+              <div class="field-error" id="sf-address-error" hidden></div>
+            </div>
+            <fieldset class="mb-2">
+              <legend class="form-label fs-6 mb-1">Location *</legend>
+              <p class="form-text mt-0" id="sf-location-help">Type the coordinates, click <strong>Pick on the map</strong>, or drag the pin.</p>
+              <div class="row g-2">
+                <div class="col">
+                  <label class="form-label mb-1" for="sf-lat">Latitude</label>
+                  <input class="form-control" id="sf-lat" name="lat" type="number" min="-90" max="90" step="any" required inputmode="decimal" aria-describedby="sf-location-help sf-location-error">
+                </div>
+                <div class="col">
+                  <label class="form-label mb-1" for="sf-lon">Longitude</label>
+                  <input class="form-control" id="sf-lon" name="lon" type="number" min="-180" max="180" step="any" required inputmode="decimal" aria-describedby="sf-location-help sf-location-error">
+                </div>
+              </div>
+              <div class="field-error" id="sf-location-error" hidden></div>
+              <button class="btn btn-outline-primary w-100 mt-2" type="button" id="sf-pick">Pick on the map</button>
+            </fieldset>
+            <div class="field-error mb-2" id="sf-form-error" hidden></div>
+            <div class="d-flex gap-2">
+              <button class="btn btn-primary flex-grow-1" type="submit" id="sf-save">Save</button>
+              <button class="btn btn-outline-primary flex-grow-1" type="button" id="sf-cancel">Cancel</button>
+            </div>
+            <button class="btn btn-outline-danger w-100 mt-2" type="button" id="sf-delete" hidden>Delete site</button>
+          </form>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <div class="map-column">
+    <form class="map-toolbar" id="filters" role="search" aria-label="Search and filter sites" novalidate>
+      <div class="toolbar-search">
+        <label class="visually-hidden" for="f-search">Search sites, owners, locations</label>
+        <svg class="search-icon" aria-hidden="true" viewBox="0 0 16 16" width="16" height="16">
+          <circle cx="6.5" cy="6.5" r="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          <line x1="10.2" y1="10.2" x2="15" y2="15" stroke="currentColor" stroke-width="1.5"/>
+        </svg>
+        <input class="form-control" id="f-search" name="search" type="search" autocomplete="off"
+               placeholder="Search sites, owners, locations…" aria-keyshortcuts="Control+K Meta+K" title="Shortcut: Ctrl+K or ⌘K">
+      </div>
+
+      <div class="dropdown">
+        <button class="btn btn-outline-primary dropdown-toggle toolbar-button" type="button" id="filter-toggle"
+                data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+          <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16">
+            <path d="M1 3h14M4 8h8M6.5 13h3" stroke="currentColor" stroke-width="1.5" fill="none"/>
+          </svg>
+          Filter <span id="filter-count" class="filter-count"></span>
+        </button>
+        <div class="dropdown-menu filter-menu p-3" aria-labelledby="filter-toggle">
+          <div class="mb-3">
+            <label class="form-label" for="f-owner">Owner</label>
+            <select class="form-select" id="f-owner" name="owner" multiple size="6" aria-describedby="f-owner-help">
+            </select>
+            <div class="form-text" id="f-owner-help">None selected means all owners. Hold Ctrl or ⌘ to pick several.</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="f-country">Country</label>
+            <select class="form-select" id="f-country" name="country">
+              <option value="">All countries</option>
+            </select>
+          </div>
+          <fieldset class="mb-3">
+            <legend class="form-label fs-6 legend-help">
+              IT Power (MW)
+              <button class="info-button" type="button" data-help-toggle aria-expanded="false"
+                      aria-controls="help-power_mw" aria-label="What is IT Power (MW)?">
+                <span class="info-icon" aria-hidden="true">i</span>
+              </button>
+            </legend>
+            <p class="form-text help-text" id="help-power_mw" hidden>How much electricity the site's computing equipment (AI chips and servers) can draw at once. 1 MW is enough for about 800 homes; cooling comes on top.</p>
+            <div class="range-row">
+              <label class="visually-hidden" for="f-mw-min">Minimum power (MW)</label>
+              <input class="form-control" id="f-mw-min" name="mw_min" type="number" min="0" step="any"
+                     inputmode="decimal" placeholder="min" aria-describedby="mw-error">
+              <span aria-hidden="true">–</span>
+              <label class="visually-hidden" for="f-mw-max">Maximum power (MW)</label>
+              <input class="form-control" id="f-mw-max" name="mw_max" type="number" min="0" step="any"
+                     inputmode="decimal" placeholder="max" aria-describedby="mw-error">
+            </div>
+            <div class="field-error" id="mw-error" hidden></div>
+          </fieldset>
+          <fieldset class="mb-3">
+            <legend class="form-label fs-6 legend-help">
+              Capital cost ($B)
+              <button class="info-button" type="button" data-help-toggle aria-expanded="false"
+                      aria-controls="help-capital_cost_busd" aria-label="What is Capital cost ($B)?">
+                <span class="info-icon" aria-hidden="true">i</span>
+              </button>
+            </legend>
+            <p class="form-text help-text" id="help-capital_cost_busd" hidden>Estimated money spent to build and equip the site: buildings, power and cooling, and the AI chips.</p>
+            <div class="range-row">
+              <label class="visually-hidden" for="f-cost-min">Minimum capital cost ($B)</label>
+              <input class="form-control" id="f-cost-min" name="cost_min" type="number" min="0" step="any"
+                     inputmode="decimal" placeholder="min" aria-describedby="cost-error">
+              <span aria-hidden="true">–</span>
+              <label class="visually-hidden" for="f-cost-max">Maximum capital cost ($B)</label>
+              <input class="form-control" id="f-cost-max" name="cost_max" type="number" min="0" step="any"
+                     inputmode="decimal" placeholder="max" aria-describedby="cost-error">
+            </div>
+            <div class="field-error" id="cost-error" hidden></div>
+          </fieldset>
+          <fieldset class="mb-3">
+            <legend class="form-label fs-6 legend-help">
+              H100 equivalents (H100e)
+              <button class="info-button" type="button" data-help-toggle aria-expanded="false"
+                      aria-controls="help-h100e" aria-label="What is H100 equivalents (H100e)?">
+                <span class="info-icon" aria-hidden="true">i</span>
+              </button>
+            </legend>
+            <p class="form-text help-text" id="help-h100e" hidden>Computing power counted in Nvidia H100 chips. Other chips, such as Amazon Trainium or Google TPUs, are converted, so 500k H100e does as much AI work as 500,000 H100s.</p>
+            <div class="range-row">
+              <label class="visually-hidden" for="f-h100e-min">Minimum H100 equivalents</label>
+              <input class="form-control" id="f-h100e-min" name="h100e_min" type="number" min="0" step="any"
+                     inputmode="decimal" placeholder="min" aria-describedby="h100e-error">
+              <span aria-hidden="true">–</span>
+              <label class="visually-hidden" for="f-h100e-max">Maximum H100 equivalents</label>
+              <input class="form-control" id="f-h100e-max" name="h100e_max" type="number" min="0" step="any"
+                     inputmode="decimal" placeholder="max" aria-describedby="h100e-error">
+            </div>
+            <div class="field-error" id="h100e-error" hidden></div>
+          </fieldset>
+          <div class="form-check in-view-check mb-3">
+            <input class="form-check-input" type="checkbox" id="f-in-view" aria-describedby="f-in-view-help">
+            <label class="form-check-label" for="f-in-view">Only sites in map view</label>
+            <div class="form-text" id="f-in-view-help">The list updates as you pan or zoom.</div>
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-primary flex-grow-1" type="submit">Apply</button>
+            <button class="btn btn-outline-primary" type="button" id="reset-filters">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="size-toggle" role="radiogroup" aria-label="Size circles by">
+        <input class="btn-check" type="radio" name="size" id="size-mw" value="power_mw" checked>
+        <label class="btn btn-size" for="size-mw"><span class="label-long">IT Power (MW)</span><span class="label-short" aria-hidden="true">MW</span></label>
+        <input class="btn-check" type="radio" name="size" id="size-cost" value="capital_cost_busd">
+        <label class="btn btn-size" for="size-cost"><span class="label-long">Capital cost ($B)</span><span class="label-short" aria-hidden="true">$B</span></label>
+        <input class="btn-check" type="radio" name="size" id="size-h100e" value="h100e">
+        <label class="btn btn-size" for="size-h100e" title="H100 equivalents">H100e</label>
+      </div>
+
+      <div class="dropdown">
+        <button class="btn btn-outline-primary toolbar-button info-toggle" type="button" id="metrics-help-toggle"
+                data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
+                aria-label="What do these measures mean?">
+          <span class="info-icon" aria-hidden="true">i</span>
+        </button>
+        <div class="dropdown-menu dropdown-menu-end help-menu p-3">
+          <h2 class="h6">What the measures mean</h2>
+          <dl class="mb-0">
+            <dt>IT Power (MW)</dt><dd>How much electricity the site's computing equipment (AI chips and servers) can draw at once. 1 MW is enough for about 800 homes; cooling comes on top.</dd>
+            <dt>Capital cost ($B)</dt><dd>Estimated money spent to build and equip the site: buildings, power and cooling, and the AI chips.</dd>
+            <dt>H100 equivalents (H100e)</dt><dd>Computing power counted in Nvidia H100 chips. Other chips, such as Amazon Trainium or Google TPUs, are converted, so 500k H100e does as much AI work as 500,000 H100s.</dd>
+          </dl>
+        </div>
+      </div>
+
+      <p class="toolbar-count mb-0" id="result-count" aria-live="polite">Loading sites…</p>
+      <div class="filter-chips" id="filter-chips" role="group" aria-label="Active filters" hidden></div>
+    </form>
+
+    <div class="map-wrap">
+      <div class="map-alerts" id="alerts"></div>
+      <div id="map" role="region" aria-label="Map of AI data centers"></div>
+      <div class="map-hint" id="hint" hidden>
+        <span>Click the map to search nearby.</span>
+        <button type="button" class="btn-close" id="hint-close" aria-label="Dismiss hint"></button>
+      </div>
+      <div class="map-loading" id="loading" role="status" hidden>Loading…</div>
+      <div class="map-empty" id="empty" hidden>
+        <p class="mb-2 fw-bold">No sites match this search and these filters.</p>
+        <button type="button" class="btn btn-primary" id="empty-reset">Reset</button>
+      </div>
+    </div>
+  </div>
+  </main>
+  <script src="lib/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="lib/leaflet/leaflet.js"></script>
+  <script src="lib/leaflet.markercluster/leaflet.markercluster.js"></script>
+  <script src="lib/leaflet-draw/leaflet.draw.js"></script>
+  <script src="cordova.js"></script>
+  <script src="js/client.js"></script>
+  <!-- Loads the website's scripts (www/web/js) once the account is known. -->
+  <script src="js/shell.js"></script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Scripts only from the app itself. connect-src: the API (same origin in the
+       browser preview, http://localhost from the iOS Simulator). -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
+                 img-src 'self' data: blob: https://tile.openstreetmap.org;
+                 connect-src 'self' http://localhost;
+                 object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Create account · AI Data Center Map</title>
+  <!-- Sets light or dark mode before the page is drawn (the website's theme.js). -->
+  <script src="web/js/theme.js"></script>
+  <link rel="stylesheet" href="lib/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="web/css/app.css">
+  <link rel="stylesheet" href="css/app-shell.css">
+</head>
+<!-- The website's sign-up page (templates/registration/signup.html), through
+     POST /api/signup/ with the same form and password rules (js/account.js). -->
+<body data-page="signup">
+  <a class="visually-hidden-focusable skip-link" href="#main">Skip to main content</a>
+  <header class="app-header">
+    <nav class="navbar px-3 py-1" aria-label="Main">
+      <a class="navbar-brand fw-bold text-uppercase me-auto" href="login.html">
+        <span class="d-sm-none">AI Data Centers</span><span class="d-none d-sm-inline">AI Data Center Map</span>
+      </a>
+      <div class="d-flex align-items-center gap-2">
+        <button class="btn btn-outline-light btn-sm theme-toggle" type="button" id="theme-toggle" aria-pressed="false">
+          <span class="theme-icon" aria-hidden="true"></span><span class="visually-hidden">Dark mode</span>
+        </button>
+        <a class="btn btn-outline-light btn-sm" href="login.html">Sign in</a>
+        <a class="btn btn-light btn-sm" href="signup.html">Sign up</a>
+      </div>
+    </nav>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="auth-page">
+      <h1 class="h3 mb-4">Create account</h1>
+      <div class="alert alert-app" id="form-error" role="alert" hidden></div>
+      <form id="account-form" novalidate>
+      <div class="mb-3">
+        <label class="form-label" for="id_username">Username</label>
+        <input class="form-control" id="id_username" name="username" type="text" autocomplete="username" required aria-describedby="id_username_helptext id_username_error" autocapitalize="none" autocorrect="off" spellcheck="false">
+        <div class="form-text" id="id_username_helptext">Letters, digits and @ . + - _ only.</div>
+        <div class="field-error" id="id_username_error" hidden></div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="id_password1">Password</label>
+        <input class="form-control" id="id_password1" name="password1" type="password" autocomplete="new-password" required aria-describedby="id_password1_helptext id_password1_error">
+        <div class="form-text" id="id_password1_helptext">At least 8 characters, not only numbers.</div>
+        <div class="field-error" id="id_password1_error" hidden></div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="id_password2">Password confirmation</label>
+        <input class="form-control" id="id_password2" name="password2" type="password" autocomplete="new-password" required aria-describedby="id_password2_error">
+        <div class="field-error" id="id_password2_error" hidden></div>
+      </div>
+        <button class="btn btn-primary w-100" type="submit">Create account</button>
+      </form>
+      <p class="mt-3">Already have an account? <a href="login.html">Sign in <span aria-hidden="true">→</span></a></p>
+    </div>
+  </main>
+  <script src="cordova.js"></script>
+  <script src="js/client.js"></script>
+  <script src="js/shell.js"></script>
+  <script src="js/account.js"></script>
+</body>
+</html>

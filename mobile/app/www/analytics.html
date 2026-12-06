@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Scripts only from the app itself. connect-src: the API (same origin in the
+       browser preview, http://localhost from the iOS Simulator). -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
+                 img-src 'self' data: blob: https://tile.openstreetmap.org;
+                 connect-src 'self' http://localhost;
+                 object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Analytics · AI Data Center Map</title>
+  <!-- Sets light or dark mode before the page is drawn (the website's theme.js). -->
+  <script src="web/js/theme.js"></script>
+  <link rel="stylesheet" href="lib/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="web/css/app.css">
+  <link rel="stylesheet" href="css/app-shell.css">
+</head>
+<!-- The website's analytics page (templates/analytics.html); the website's
+     analytics.js draws the charts from /api/stats/. -->
+<body data-page="analytics">
+  <a class="visually-hidden-focusable skip-link" href="#main">Skip to main content</a>
+  <header class="app-header">
+    <nav class="navbar px-3 py-1" aria-label="Main">
+      <a class="navbar-brand fw-bold text-uppercase" href="index.html">
+        <span class="d-sm-none">AI Data Centers</span><span class="d-none d-sm-inline">AI Data Center Map</span>
+      </a>
+      <ul class="page-links">
+        <!-- On phones the title is the link to the map: no room for both. -->
+        <li class="d-none d-sm-block"><a href="index.html">Map</a></li>
+        <li><a href="analytics.html" aria-current="page">Charts</a></li>
+      </ul>
+      <div class="d-flex align-items-center gap-2">
+        <button class="btn btn-outline-light btn-sm theme-toggle" type="button" id="theme-toggle" aria-pressed="false">
+          <span class="theme-icon" aria-hidden="true"></span><span class="visually-hidden">Dark mode</span>
+        </button>
+        <span class="d-none d-sm-inline" id="nav-username"></span>
+        <button class="btn btn-light btn-sm" type="button" id="logout">Log out</button>
+      </div>
+    </nav>
+  </header>
+  <!-- Offline with saved data, or a saved file (client.js). -->
+  <p class="app-notice" id="app-notice" role="status" hidden></p>
+  <main id="main" tabindex="-1" class="analytics-main">
+  <div class="container-lg py-4">
+    <h1 class="h3 mb-1">Analytics</h1>
+    <p class="text-secondary mb-4">
+      Totals for all <span id="site-count"></span> sites in the dataset, updated with every edit. Each chart has a
+      <strong>Show as table</strong> with the same numbers.
+    </p>
+
+
+    <div class="alert alert-app" id="stats-error" role="alert" hidden></div>
+    <p class="text-secondary" id="stats-loading" role="status">Loading the numbers…</p>
+
+    <dl class="stat-tiles" id="stat-tiles" hidden>
+      <div class="stat-tile"><dt>Sites</dt><dd id="stat-sites"></dd><dd class="stat-detail" id="stat-running"></dd></div>
+      <div class="stat-tile"><dt>IT power</dt><dd id="stat-mw"></dd></div>
+      <div class="stat-tile"><dt>Capital cost</dt><dd id="stat-cost"></dd><dd class="stat-detail" id="stat-cost-per-mw"></dd></div>
+      <div class="stat-tile"><dt>H100 equivalents</dt><dd id="stat-h100e"></dd></div>
+      <div class="stat-tile"><dt>Countries</dt><dd id="stat-countries"></dd></div>
+      <div class="stat-tile"><dt>Owners</dt><dd id="stat-owners"></dd></div>
+    </dl>
+
+    <div class="chart-grid" id="charts" hidden>
+      <section class="chart-card" aria-labelledby="owners-title">
+        <h2 class="h6 text-uppercase" id="owners-title">IT power of the top 10 owners</h2>
+        <p class="chart-subtitle">Total MW of each owner's sites, largest first.</p>
+        <div class="chart-box chart-box-tall"><canvas id="chart-owners" role="img"></canvas></div>
+        <details class="chart-table" id="table-owners"><summary>Show as table</summary></details>
+      </section>
+
+      <section class="chart-card" aria-labelledby="countries-title">
+        <h2 class="h6 text-uppercase" id="countries-title">IT power by country</h2>
+        <p class="chart-subtitle">Total MW of the sites in each country, largest first.</p>
+        <div class="chart-box chart-box-tall"><canvas id="chart-countries" role="img"></canvas></div>
+        <details class="chart-table" id="table-countries"><summary>Show as table</summary></details>
+      </section>
+
+      <section class="chart-card chart-card-wide" aria-labelledby="sites-title">
+        <h2 class="h6 text-uppercase" id="sites-title">Capital cost against IT power</h2>
+        <p class="chart-subtitle">
+          One dot per running site with a known cost. Hover or tap a dot for its name.
+          The dots form a straight line because Epoch AI estimates the cost from the power:
+          <span id="cost-per-mw-note">the same amount per MW for every site</span>.
+        </p>
+        <div class="chart-box chart-box-tall"><canvas id="chart-sites" role="img"></canvas></div>
+        <details class="chart-table" id="table-sites"><summary>Show as table</summary></details>
+      </section>
+
+      <section class="chart-card" aria-labelledby="hubs-title">
+        <h2 class="h6 text-uppercase" id="hubs-title">Biggest hubs</h2>
+        <p class="chart-subtitle">Groups of sites each within 50 km of another site in the group (PostGIS, distances on the spheroid), by total MW. Named after the largest site.</p>
+        <div class="chart-box chart-box-tall"><canvas id="chart-hubs" role="img"></canvas></div>
+        <details class="chart-table" id="table-hubs"><summary>Show as table</summary></details>
+      </section>
+
+      <section class="chart-card" aria-labelledby="users-title">
+        <h2 class="h6 text-uppercase" id="users-title">IT power of the top 10 users</h2>
+        <p class="chart-subtitle">Organisations that use the sites, by total MW. A site used by two organisations counts in full for both.</p>
+        <div class="chart-box chart-box-tall"><canvas id="chart-users" role="img"></canvas></div>
+        <details class="chart-table" id="table-users"><summary>Show as table</summary></details>
+      </section>
+
+      <section class="chart-card chart-card-wide" aria-labelledby="density-title">
+        <h2 class="h6 text-uppercase" id="density-title">Computing power per MW, by owner</h2>
+        <p class="chart-subtitle">H100 equivalents per MW of each owner's running sites: how much computing each MW of power gives.</p>
+        <div class="chart-box chart-box-xl"><canvas id="chart-density" role="img"></canvas></div>
+        <details class="chart-table" id="table-density"><summary>Show as table</summary></details>
+      </section>
+
+      <section class="chart-card chart-card-wide" aria-labelledby="searches-title">
+        <h2 class="h6 text-uppercase" id="searches-title">Area searches per day</h2>
+        <p class="chart-subtitle">Areas drawn on the map by all users over the last 30 days (counts only).</p>
+        <div class="chart-box"><canvas id="chart-searches" role="img"></canvas></div>
+        <details class="chart-table" id="table-searches"><summary>Show as table</summary></details>
+      </section>
+    </div>
+  </div>
+  </main>
+  <script src="lib/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="cordova.js"></script>
+  <script src="js/client.js"></script>
+  <!-- Loads Chart.js and the website's analytics.js once signed in. -->
+  <script src="js/shell.js"></script>
+</body>
+</html>

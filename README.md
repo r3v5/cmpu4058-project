@@ -17,6 +17,7 @@ map, the Django admin or through the REST API.
 - [Screenshots](#screenshots)
 - [Technology stack](#technology-stack)
 - [Setup (local Docker deployment)](#setup-local-docker-deployment)
+- [Mobile app (iOS)](#mobile-app-ios)
 - [Test credentials](#test-credentials)
 - [User guide](#user-guide)
 - [API documentation](#api-documentation)
@@ -309,6 +310,18 @@ docker compose exec web pytest
 
 See [Tests](#tests) for coverage and what each file covers.
 
+## Mobile app (iOS)
+
+`mobile/` holds a Cordova app for iPhone: the website one to one. It has
+the same map page (filters, sites list, nearby search, area drawing and
+searches, layers, choropleth, weather, editing for editors), the analytics
+charts, sign-in, sign-up and light/dark mode. It runs the website's own
+scripts and styles from `static/`, copied in at every build, and signs in
+with an API token instead of a session. The last answers are kept on the
+phone for offline viewing. The browser build runs in Docker (preview on
+<http://localhost:8000>); the iOS build needs Xcode on a Mac. How it works,
+build steps and a manual check list: [mobile/README.md](mobile/README.md).
+
 ## Test credentials
 
 Three accounts and the Editor group are created on the first start by the
@@ -541,6 +554,7 @@ data/                    Geocoded sites CSV, manual coordinate overrides, Natura
 docs/                    Architecture, schema, spatial SQL, screenshots
 nginx/default.conf.template  Reverse proxy config (UPSTREAM_HOST, FORWARDED_PROTO filled in at start-up)
 pgadmin/servers.json     Pre-registered pgAdmin server
+mobile/                  Cordova iOS app (the website's pages, scripts and styles) and its browser preview (see mobile/README.md)
 Dockerfile, docker-compose.yml, entrypoint.sh, release.sh, requirements.txt, .env.example, pytest.ini, .coveragerc
 ```
 
