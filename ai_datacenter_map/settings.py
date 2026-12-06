@@ -127,6 +127,11 @@ REST_FRAMEWORK = {
         "django_filters.rest_framework.DjangoFilterBackend",
     ],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "DEFAULT_THROTTLE_RATES": {"signup": "10/hour"},
+    # Proxies in front of Django that add to X-Forwarded-For: nginx locally,
+    # the Azure ingress and nginx in the cloud. Throttles then count the
+    # client's address, not the proxy's or a made-up one.
+    "NUM_PROXIES": int(os.environ.get("DJANGO_NUM_PROXIES", "1")),
 }
 
 SPECTACULAR_SETTINGS = {

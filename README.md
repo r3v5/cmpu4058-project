@@ -242,6 +242,7 @@ Open `.env` and replace every `change-me` value:
 | `DJANGO_DEBUG` | `False` (default). `True` only for local debugging |
 | `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS` | Comma-separated host names and origins |
 | `DJANGO_SECURE_COOKIES` | `False` (default) for local HTTP. `True` behind HTTPS: session and CSRF cookies are sent over HTTPS only, and HSTS is on (one year) |
+| `DJANGO_NUM_PROXIES` | Proxies in front of Django that add to `X-Forwarded-For`: `1` (default, nginx) locally, `2` on Azure (ingress and nginx). The sign-up limit counts the address before them, so a made-up header cannot get round it |
 | `CORS_ALLOWED_ORIGINS` | Comma-separated origins allowed to call `/api/` cross-origin, e.g. `app://localhost` for the iOS app. Empty (default): none |
 | `PGADMIN_DEFAULT_EMAIL`, `PGADMIN_DEFAULT_PASSWORD` | pgAdmin login |
 | `SEED_ADMIN_PASSWORD`, `SEED_EDITOR_PASSWORD`, `SEED_DEMO_PASSWORD` | Passwords of the three test accounts |
@@ -407,6 +408,7 @@ signed-in account without the permission for a write gets a 403. Responses are J
 | Method and path | Description | Who |
 |---|---|---|
 | `POST /api/token/` | Body `username`, `password`; returns `{"token": "..."}` | anyone |
+| `POST /api/signup/` | Body `username`, `password1`, `password2`: creates a read-only account with the website's sign-up rules (same field errors, 400) and returns `{"username", "token"}`, 201. At most 10 an hour per client address (429) | anyone |
 | `POST /api/token/revoke/` | Sign out of the app: deletes your token on the server (every copy stops working); 204. The next `POST /api/token/` makes a new one | logged in |
 | `GET /api/me/` | `{"username", "can_add", "can_change", "can_delete"}`: what you may do with sites (the app shows its editing controls from these) | logged in |
 | `GET /api/datacenters/` | All sites, filtered by the parameters below | logged in |
@@ -498,6 +500,7 @@ calls Nominatim.
 | `test_api_list.py` | GeoJSON list, every filter, bounding box, search, 400 on bad values |
 | `test_api_spatial.py` | Nearest, radius + buffer, containment, country stats, parameter validation |
 | `test_api_area.py` | Area search: inside/outside, spheroid area, margin (ST_Buffer), filters, saved per user and private, invalid shapes (crossing edges, holes, too few or too many corners, date line), CSRF and token |
+| `test_api_signup.py` | Sign-up: read-only account and working token, field errors (passwords differ, too common, too short, bad or taken username), no CSRF needed, limit per client address and a made-up `X-Forwarded-For` does not get round it |
 | `test_api_mobile.py` | Token sign-in (right and wrong password), `/api/me/` flags for viewer, editor and admin, token revoke (401 afterwards, only your own token, POST only, new token on the next sign-in) |
 | `test_api_stats.py` | Analytics totals, top 10 owners, countries, scatter points, searches per day with empty days, filters (and 400), users split, cost and H100e per MW, hubs by single linkage and in km not degrees (60° north vs equator), empty database, login |
 | `test_weather.py` | Weather with XWeather mocked: success, shared cache, failures without the secret, 503 without keys, logging, cooling note |

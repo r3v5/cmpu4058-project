@@ -134,6 +134,7 @@ DJANGO_ENV=(
   "DJANGO_ALLOWED_HOSTS=$PUBLIC_HOST"
   "DJANGO_CSRF_TRUSTED_ORIGINS=https://$PUBLIC_HOST"
   "DJANGO_SECURE_COOKIES=True"
+  "DJANGO_NUM_PROXIES=2"
   "CORS_ALLOWED_ORIGINS=$CORS_ORIGINS"
 )
 # Weather is optional: only set when both XWeather values are in azure.env.

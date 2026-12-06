@@ -8,14 +8,17 @@ from django.db.models import Max, Min
 from django_filters import MultipleChoiceFilter, NumberFilter
 from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
 from rest_framework import mixins, serializers, status, viewsets
-from rest_framework.decorators import action, api_view
 from rest_framework.authtoken.models import Token
+from rest_framework.decorators import action, api_view, authentication_classes, permission_classes, throttle_classes
 from rest_framework.exceptions import ValidationError
+from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.throttling import SimpleRateThrottle
 
 from . import spatial, stats, weather
 from .filters import DataCenterFilter, country_choices, owner_choices
+from .forms import SignupForm
 from .models import AreaSearch, DataCenter
 from .permissions import ReadOrModelPermissions
 from .serializers import (
@@ -397,3 +400,41 @@ def revoke_token(request: Request):
     """
     Token.objects.filter(user=request.user).delete()
     return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class SignupThrottle(SimpleRateThrottle):
+    """At most DEFAULT_THROTTLE_RATES["signup"] sign-up requests per client address."""
+
+    scope = "signup"
+
+    def get_cache_key(self, request, view):
+        return self.cache_format % {"scope": self.scope, "ident": self.get_ident(request)}
+
+
+@extend_schema(
+    request=inline_serializer("Signup", {
+        "username": serializers.CharField(),
+        "password1": serializers.CharField(),
+        "password2": serializers.CharField(),
+    }),
+    responses={
+        201: inline_serializer("SignupResult", {"username": serializers.CharField(), "token": serializers.CharField()}),
+        400: inline_serializer("SignupErrors", {"field": serializers.ListField(child=serializers.CharField())}),
+    },
+)
+@api_view(["POST"])
+@authentication_classes([])
+@permission_classes([AllowAny])
+@throttle_classes([SignupThrottle])
+def signup(request: Request):
+    """Create a regular (read-only) account from the mobile app and sign in.
+
+    The same form and password rules as the website's sign-up page. Returns
+    the new account's API token. Limited per client address (429 when over).
+    """
+    form = SignupForm(data=request.data)
+    if not form.is_valid():
+        return Response(form.errors, status=status.HTTP_400_BAD_REQUEST)
+    user = form.save()
+    token = Token.objects.create(user=user)
+    return Response({"username": user.get_username(), "token": token.key}, status=status.HTTP_201_CREATED)
