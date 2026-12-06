@@ -124,8 +124,10 @@ LIMIT 10;
 --    POST /api/area-searches/)
 -- Sites inside a polygon drawn on the map, largest first, and the size of
 -- the area. ST_Within uses the GiST index on location. ST_Area on the
--- geometry would be in square degrees; cast to geography it is square
--- metres on the WGS 84 spheroid. The example area is a rectangle over
+-- lon/lat geometry would be in square degrees. ST_Segmentize adds a corner
+-- every degree so the edges follow the parallels as drawn on the map, and
+-- EPSG:6933 (EASE-Grid 2.0) is equal-area on WGS 84, so ST_Area there is in
+-- true square metres. The example area is a rectangle over
 -- Kansas, Missouri, Oklahoma and Arkansas.
 WITH area AS (
     SELECT ST_MakeEnvelope(-101, 34, -91, 40, 4326) AS geom
@@ -135,11 +137,11 @@ FROM ai_datacenters_datacenter d, area
 WHERE ST_Within(d.location, area.geom)
 ORDER BY d.power_mw DESC, d.name;
 
-SELECT round((ST_Area(ST_MakeEnvelope(-101, 34, -91, 40, 4326)::geography) / 1e6)::numeric) AS area_km2;
+SELECT round((ST_Area(ST_Transform(ST_Segmentize(ST_MakeEnvelope(-101, 34, -91, 40, 4326), 1), 6933)) / 1e6)::numeric) AS area_km2;
 
 -- Each user's saved areas, newest first, with their size.
 SELECT u.username, s.site_count, s.total_mw,
-       round((ST_Area(s.area::geography) / 1e6)::numeric) AS area_km2, s.created_at, s.area
+       round((ST_Area(ST_Transform(ST_Segmentize(s.area, 1), 6933)) / 1e6)::numeric) AS area_km2, s.created_at, s.area
 FROM ai_datacenters_areasearch s
 JOIN auth_user u ON u.id = s.user_id
 ORDER BY s.created_at DESC

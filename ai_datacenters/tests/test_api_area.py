@@ -52,6 +52,24 @@ def test_area_is_measured_on_the_spheroid(demo_client, sites):
     assert data["search"]["properties"]["area_km2"] == pytest.approx(49_000, rel=0.01)
 
 
+def test_area_edges_follow_the_parallels_as_drawn(demo_client, sites):
+    # A rectangle on the map has straight edges along lines of latitude, not
+    # great circles. 130°W-60°W x 20°N-60°N on the WGS 84 ellipsoid:
+    # ~26.0 million km² (as great circles it would be ~25.2 million).
+    wide = polygon((-130, 20), (-60, 20), (-60, 60), (-130, 60))
+    data = demo_client.post(URL, {"area": wide}, format="json").json()
+    assert data["search"]["properties"]["area_km2"] == pytest.approx(26_004_000, rel=0.001)
+
+
+def test_map_view_of_the_whole_world_has_its_full_area(demo_client, sites):
+    # "Use map view as area" zoomed out: -180..180 x -85..85, more than half
+    # the Earth (~508 million km²), not 0.
+    world = polygon((-180, -85), (180, -85), (180, 85), (-180, 85))
+    data = demo_client.post(URL, {"area": world}, format="json").json()
+    assert data["search"]["properties"]["area_km2"] == pytest.approx(508_107_000, rel=0.001)
+    assert data["summary"]["site_count"] == 3
+
+
 def test_area_search_honours_search_and_filters(demo_client, sites):
     data = demo_client.post(f"{URL}?owner=Meta", {"area": SQUARE}, format="json").json()
     assert names(data["sites"]) == ["B"]

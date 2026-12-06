@@ -2,7 +2,7 @@
 
 from django.contrib.gis.db.models import PointField, PolygonField
 from django.contrib.postgres.expressions import ArraySubquery
-from django.contrib.gis.db.models.functions import Area, Distance, GeoFunc
+from django.contrib.gis.db.models.functions import Area, Distance, GeoFunc, Transform
 from django.contrib.gis.gdal import OGRGeometry, SpatialReference
 from django.contrib.gis.geos import LineString, Point, Polygon
 from django.contrib.gis.measure import D
@@ -238,14 +238,32 @@ def with_search_area(searches: QuerySet[AreaSearch]):
     )
 
 
+class Segmentize(GeoFunc):
+    """ST_Segmentize: adds corners so no edge is longer than the given length
+    (in degrees on a lon/lat geometry). Declared like GeographyBuffer."""
+
+    function = "ST_Segmentize"
+    output_field = PolygonField(srid=4326)
+
+
+# WGS 84 / NSIDC EASE-Grid 2.0 Global: a cylindrical equal-area projection
+# on the WGS 84 ellipsoid, so square metres in it are true square metres.
+EQUAL_AREA_SRID = 6933
+
+
 def with_area_km2(searches: QuerySet[AreaSearch]):
-    """Adds ``area_size``: the size of each search area on the spheroid.
+    """Adds ``area_size``: the size of each search area on the ellipsoid.
 
     ST_Area on a lon/lat geometry returns square degrees, which shrink
-    towards the poles. Cast to geography, it returns square metres on the
-    WGS 84 spheroid (``area_size.sq_km`` for km²).
+    towards the poles. A geography is no answer either: it joins corners
+    with great circles, where the map draws rectangle edges along the
+    parallels, and it reads an area larger than half the Earth (the whole
+    world in view) as the small side. So the area is measured as drawn: the
+    edges get a corner every degree, then the shape is projected to an
+    equal-area projection (``area_size.sq_km`` for km²).
     """
-    return searches.annotate(area_size=Area(Cast("area", PolygonField(srid=4326, geography=True))))
+    projected = Transform(Segmentize("area", 1.0), EQUAL_AREA_SRID)
+    return searches.annotate(area_size=Area(projected))
 
 
 class GeographyDWithin(Func):

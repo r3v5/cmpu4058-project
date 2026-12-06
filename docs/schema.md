@@ -134,7 +134,11 @@ by `POST /api/area-searches/`; users only ever see their own rows.
 | `created_at` | `timestamptz` | no | Set by Django; rows are listed newest first |
 
 The size of the area is not stored: `spatial.with_area_km2()` measures it
-when it is read, with `ST_Area` on the polygon cast to `geography`.
+when it is read: `ST_Segmentize` adds a corner every degree, so the edges
+follow the parallels as drawn on the map, then `ST_Transform` to EPSG:6933
+(EASE-Grid 2.0, equal-area on WGS 84) and `ST_Area` in square metres. A
+`geography` would join the corners with great circles and read an area
+larger than half the Earth (the whole world in view) as the small side.
 
 **Derived columns.** `nearest_link` and `nearest_km` are rewritten for every
 site by `spatial.recompute_nearest_links()` after each `save()` and
@@ -216,7 +220,7 @@ as plain SQL to run in pgAdmin.
 | Spatial join + aggregate | `country_stats()` | `GET /api/countries/stats/` | Per-country subquery on `ST_Within`, `COUNT` / `SUM` |
 | Containment (sites in a drawn area) | `datacenters_in_area(area)` | `POST /api/area-searches/`, `GET /api/area-searches/{id}/` | `ST_Within(location, area)` (GiST index) |
 | Buffer (margin around a drawn area) | `with_search_area(searches)` with `GeographyBuffer` | `/api/area-searches/` with `km` | `ST_Buffer(area::geography, km × 1000)::geometry`, then `ST_Within(location, buffer)` |
-| Area on the spheroid | `with_area_km2(searches)` | `/api/area-searches/` | `ST_Area(area::geography)`: m² on WGS 84 (on `geometry` it would be square degrees) |
+| Area as drawn | `with_area_km2(searches)` | `/api/area-searches/` | `ST_Area(ST_Transform(ST_Segmentize(area, 1), 6933))`: m² on WGS 84 in an equal-area projection (on lon/lat `geometry` it would be square degrees) |
 | Bounding box | `in_bbox(queryset, bbox)` | `GET /api/datacenters/?bbox=` | `ST_Within(location, envelope)` |
 | Nearest other site (stored lines) | `recompute_nearest_links()` | after every save/delete | `ST_DistanceSpheroid` order, `ST_MakeLine`, `UPDATE` |
 
@@ -232,7 +236,7 @@ sends (captured with `CaptureQueriesContext`), and what it does here.
 | `ST_Contains` | `geom__contains=` | country at a point, `DataCenter.save()` (country of a site) | Polygon-contains-point, from the country's side |
 | `ST_Buffer` on `geography` | `GeographyBuffer` (a `GeoFunc` declared in `spatial.py`) | margin around a drawn area | Grows the shape by metres, not degrees |
 | `ST_DWithin` on `geography` | `GeographyDWithin` (a `Func` declared in `spatial.py`) in an `ArraySubquery` | hubs on the analytics page | Pairs of sites within 50 km in metres on the spheroid; one query gives every site its neighbours |
-| `ST_Area` on `geography` | `Area(Cast(area, geography))` | size of a drawn area | Square metres on the spheroid; on `geometry` it would be square degrees |
+| `ST_Area` after `ST_Segmentize` and `ST_Transform` to EPSG:6933 | `Area(Transform(Segmentize(area, 1.0), 6933))` | size of a drawn area | Square metres with the edges as drawn (along the parallels), also for areas larger than half the Earth; a `geography` uses great circles and the smaller side |
 | `::geography` cast | `Cast(..., PolygonField(geography=True))`, `Cast(..., PointField(geography=True))` | the three rows above | Switches PostGIS to measuring on the Earth |
 | GiST index | created by Django on every geometry column | every `ST_Within` / `ST_Contains` | Answers the bounding-box test without reading every row |
 
