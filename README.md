@@ -15,7 +15,7 @@ API. An iOS app (Cordova) has the same pages and features.
 (Azure Container Apps; sign in or sign up. Deployment:
 [deploy/azure/README.md](deploy/azure/README.md).)
 
-![Map page on a desktop: the United States with clustered sites, filtered by country](docs/screenshots/map-desktop.png)
+![Map page on a desktop: the United States with clustered sites, the sites list and the Layers panel](docs/screenshots/map-desktop.png)
 
 ## Contents
 
@@ -140,6 +140,8 @@ Dark mode: the Dark basemap, with the choropleth of MW per country (light mode i
 | A site popup (Colossus 2), opened from the Sites list | Filters as removable chips: owners Google and Meta, IT power ≥ 100 MW, capital cost ≥ $1B, H100e ≥ 50k |
 | ![Only sites in map view: 73 results in the central and eastern United States](docs/screenshots/in-map-view.png) | ![Panel explaining IT power, capital cost and H100 equivalents](docs/screenshots/measures-help.png) |
 | "Only sites in map view": the list shows the 73 sites in view and updates on pan | The ⓘ panel explaining the three measures |
+| ![Popup of Colossus 2 with the current weather and a free-air cooling note](docs/screenshots/weather-popup.png) | |
+| **Current weather** in the popup (XWeather): conditions, temperature, humidity, wind, and whether outside air could cool the site | |
 
 ### Spatial searches
 
@@ -149,6 +151,13 @@ Dark mode: the Dark basemap, with the choropleth of MW per country (light mode i
 | Nearest 5 sites near Omaha, with a dashed line to each | Find within 1,000 km: the search circle and 34 sites, closest first |
 | ![Country here: the United States outlined, with its totals and sites](docs/screenshots/country-here.png) | ![Cluster links joining each site to its nearest neighbour, circles sized by H100e](docs/screenshots/cluster-links.png) |
 | Country here: the United States outlined, with its totals (77 sites, 12,374 MW, $468.8B) | Cluster links: each site joined to its nearest other site; circles sized by H100 equivalents |
+
+### Area search
+
+| | |
+|---|---|
+| ![A shape drawn over Kansas, Oklahoma and Missouri with a dashed 100 km margin, 17 sites listed](docs/screenshots/area-search.png) | ![The map view of north-west Europe used as the area, 4 sites, and the list of recent areas](docs/screenshots/area-history.png) |
+| A drawn shape with a 100 km margin (dashed): 17 sites, 3,352 MW, $127.0B, 796,821 km² | The map view used as the area, and "Your recent areas" (saved per account; select one to draw it again) |
 
 ### Choropleth
 
@@ -166,6 +175,20 @@ Dark mode: the Dark basemap, with the choropleth of MW per country (light mode i
 | ![No sites match this search and these filters, with a Reset button](docs/screenshots/empty-state.png) | ![Sign-up form with errors: username taken, passwords do not match](docs/screenshots/signup-errors.png) |
 | Empty state with a Reset button | Sign-up errors under each field |
 
+### Editing (Editor group and admin)
+
+| | |
+|---|---|
+| ![Edit tab with the form for Colossus 2 next to the map](docs/screenshots/edit-site.png) | ![New site form with errors under the owner, IT power, capital cost and location fields](docs/screenshots/edit-errors.png) |
+| **Edit site** from a popup: the form in the Edit tab, the site highlighted on the map | A new site with mistakes: each error under its field (owner missing, negative MW, no cost, no location) |
+
+### Analytics
+
+| | |
+|---|---|
+| ![Analytics page in light mode: six stat tiles and the first two bar charts](docs/screenshots/analytics.png) | ![Analytics page in dark mode](docs/screenshots/analytics-dark.png) |
+| Charts page: headline numbers and the bar charts ([whole page](docs/screenshots/analytics-full.png)) | The same in dark mode |
+
 ### Tablet and phone
 
 | | |
@@ -179,14 +202,14 @@ Dark mode: the Dark basemap, with the choropleth of MW per country (light mode i
   <img src="docs/screenshots/phone-results.png" alt="Nearest five sites listed in the bottom sheet on a phone" width="240">
 </p>
 
-Phone: the map, the popup after tapping the map, and the nearest sites in the bottom sheet.
+Phone: the map, the popup after tapping the map, and the nearest sites in the panel.
 
 ### Data management and API
 
 | | |
 |---|---|
 | ![Django admin form for Colossus 2 with the map widget to move the point](docs/screenshots/admin-edit.png) | ![Django admin list of data centers](docs/screenshots/admin-list.png) |
-| Staff edit a site in the Django admin; the map widget moves its point | Django admin list with filters by owner, country and precision |
+| The admin edits a site in the Django admin; the map widget moves its point | Django admin list with filters by owner, country and precision |
 | ![Swagger UI listing every API endpoint](docs/screenshots/swagger.png) | ![Swagger UI for the nearest endpoint, showing its query parameters](docs/screenshots/swagger-nearest.png) |
 | Swagger UI: every endpoint (<http://localhost/api/docs/>) | The nearest endpoint with its parameters (lat and lon required, plus the list filters) |
 
