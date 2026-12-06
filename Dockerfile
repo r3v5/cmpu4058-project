@@ -10,15 +10,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Install system dependencies for GIS
+# GeoDjango loads GDAL, GEOS and PROJ at run time through ctypes; gdal-bin
+# brings those shared libraries. Nothing is compiled against them, so the
+# -dev header packages are not needed.
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends \
         binutils \
         gdal-bin \
-        libgdal-dev \
-        libgeos-dev \
-        libproj-dev \
-        gdal-data \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
