@@ -5,9 +5,15 @@ centers. Signed-in users explore 96 sites from the
 [Epoch AI data centers dataset](https://epoch.ai/data/data-centers-documentation) on an
 interactive Leaflet map, filter them by owner, country, power, cost and
 computing power, and run spatial searches: the nearest sites to a point,
-every site within a radius, and the country under a point. Editors add,
-change and move sites on the map; the admin can also delete them, in the
-map, the Django admin or through the REST API.
+every site within a radius, the country under a point, and every site inside
+an area drawn on the map. Each site's popup shows its current weather, and a
+Charts page sums the data. Editors add, change and move sites on the map; the
+admin can also delete them, in the map, the Django admin or through the REST
+API. An iOS app (Cordova) has the same pages and features.
+
+**Live:** <https://nginx.bravecliff-50118da8.spaincentral.azurecontainerapps.io/>
+(Azure Container Apps; sign in or sign up. Deployment:
+[deploy/azure/README.md](deploy/azure/README.md).)
 
 ![Map page on a desktop: the United States with clustered sites, filtered by country](docs/screenshots/map-desktop.png)
 
@@ -318,8 +324,9 @@ searches, layers, choropleth, weather, editing for editors), the analytics
 charts, sign-in, sign-up and light/dark mode. It runs the website's own
 scripts and styles from `static/`, copied in at every build, and signs in
 with an API token instead of a session. The last answers are kept on the
-phone for offline viewing. The browser build runs in Docker (preview on
-<http://localhost:8000>); the iOS build needs Xcode on a Mac. How it works,
+phone for offline viewing. The iOS app uses the API on Azure over HTTPS;
+the browser build runs in Docker against the local stack (preview on
+<http://localhost:8000>). The iOS build needs Xcode on a Mac. How it works,
 build steps and a manual check list: [mobile/README.md](mobile/README.md).
 
 ## Test credentials
@@ -335,6 +342,9 @@ Three accounts and the Editor group are created on the first start by the
 
 Passwords are not stored in the repository. If `.env` is copied from
 `.env.example` without changes, all three passwords are `change-me`.
+The Azure deployment has the same three accounts, with its own passwords
+from `deploy/azure/azure.env` (not in the repository). Anyone can also sign
+up there for a read-only account.
 To make another account an editor, add it to the Editor group in the
 Django admin. Anyone can
 also create a regular account at `/accounts/signup/`.
@@ -461,7 +471,7 @@ the location), `power_mw`, `capital_cost_busd`, `h100e`, `address`,
 
 **Errors:** `400` with a message per field (for example
 `{"lat": ["Ensure this value is less than or equal to 90."]}`), `401`/`403`
-without a login or for a non-staff write, `404` for an unknown id or a point
+without a login or for a write without the permission, `404` for an unknown id or a point
 outside every country.
 
 **Examples**
@@ -479,8 +489,8 @@ curl -H "Authorization: Token $TOKEN" \
 curl -H "Authorization: Token $TOKEN" "http://localhost/api/datacenters/nearest/?lat=32.78&lon=-96.80"
 curl -H "Authorization: Token $TOKEN" "http://localhost/api/datacenters/within/?lat=32.78&lon=-96.80&km=500"
 
-# Create a site (staff token)
-curl -X POST -H "Authorization: Token $ADMIN_TOKEN" -H "Content-Type: application/json" \
+# Create a site (editor or admin token)
+curl -X POST -H "Authorization: Token $EDITOR_TOKEN" -H "Content-Type: application/json" \
   http://localhost/api/datacenters/ -d '{
     "type": "Feature",
     "geometry": {"type": "Point", "coordinates": [-6.26, 53.35]},
@@ -500,7 +510,7 @@ The tests run inside the `web` container against a real PostGIS test
 database, because the spatial queries need PostGIS. They use small
 hand-made geometries (a square "Testland" country and points at known
 distances), so the expected results are exact. Nominatim is mocked; no test
-uses the network. Line coverage of the app code is 94% (`.coveragerc` leaves out
+uses the network. 279 tests; line coverage of the app code is 94% (`.coveragerc` leaves out
 the tests and migrations); the gap is the development-only geocoding command, which
 calls Nominatim.
 

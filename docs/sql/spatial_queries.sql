@@ -120,7 +120,7 @@ WHERE nearest_link IS NOT NULL
 ORDER BY nearest_km
 LIMIT 10;
 
--- 8. Area search (spatial.datacenters_in_area / with_area_km2,
+-- 7. Area search (spatial.datacenters_in_area / with_area_km2,
 --    POST /api/area-searches/)
 -- Sites inside a polygon drawn on the map, largest first, and the size of
 -- the area. ST_Within uses the GiST index on location. ST_Area on the
@@ -157,7 +157,7 @@ WHERE ST_Within(d.location, area.geom)
 ORDER BY d.power_mw DESC, d.name;
 
 -- ---------------------------------------------------------------------------
--- 9. Hubs (spatial.site_hubs, GET /api/stats/ "hubs")
+-- 8. Hubs (spatial.site_hubs, GET /api/stats/ "hubs")
 -- Every pair of sites within 50 km, measured on the spheroid. The app joins
 -- the pairs into groups in Python (single linkage). ST_ClusterDBSCAN would
 -- group in SQL, but only with a distance in degrees for these points; the

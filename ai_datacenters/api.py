@@ -6,7 +6,7 @@ from django.contrib.gis.geos import Point
 from django.db import transaction
 from django.db.models import Max, Min
 from django_filters import MultipleChoiceFilter, NumberFilter
-from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
+from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema, inline_serializer
 from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.authtoken.models import Token
 from rest_framework.decorators import action, api_view, authentication_classes, permission_classes, throttle_classes
@@ -420,6 +420,7 @@ class SignupThrottle(SimpleRateThrottle):
     responses={
         201: inline_serializer("SignupResult", {"username": serializers.CharField(), "token": serializers.CharField()}),
         400: inline_serializer("SignupErrors", {"field": serializers.ListField(child=serializers.CharField())}),
+        429: OpenApiResponse(description="Too many sign-ups from this client address; try again later."),
     },
 )
 @api_view(["POST"])

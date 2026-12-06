@@ -53,7 +53,7 @@ erDiagram
         int id PK
         varchar username UK
         varchar password "PBKDF2 hash"
-        bool is_staff "staff may write"
+        bool is_superuser "all permissions"
     }
 
     authtoken_token {
@@ -63,8 +63,11 @@ erDiagram
 ```
 
 `auth_user` and `authtoken_token` are Django's own tables (`django.contrib.auth`
-and DRF's `rest_framework.authtoken`). `is_staff` decides who may create,
-edit and delete data centers.
+and DRF's `rest_framework.authtoken`). Who may add, change and delete data
+centers is decided by Django's model permissions (`auth_permission`,
+`auth_group`): the Editor group has `add_datacenter` and `change_datacenter`,
+and the admin, a superuser, has every permission. A token is deleted when its
+user signs out of the app (`POST /api/token/revoke/`).
 
 ## Geometry types
 
@@ -176,7 +179,7 @@ Two queries do not use it:
   larger table. `ST_ClusterDBSCAN` would group the sites in SQL, but only
   with a distance in degrees for these points, which is ~50 km on the
   equator and ~25 km of longitude at 60° north; the app groups the
-  50 km pairs in Python instead (query 9 in the SQL file shows both).
+  50 km pairs in Python instead (query 8 in the SQL file shows both).
 
 On a table this small PostgreSQL often prefers a sequential scan even when
 an index fits. Run `SET enable_seqscan = off;` before `EXPLAIN` to see the
