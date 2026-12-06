@@ -111,7 +111,7 @@ map, the Django admin or through the REST API.
 **Design**
 - Teal and amber theme with light and dark mode: it follows the system
   setting until the navbar button switches it, and the choice is remembered.
-  The basemap follows the mode (Dark in dark mode) until one is picked.
+  The basemap follows the mode (Dark in dark mode); one picked in Layers stays until the mode is switched again.
 - Responsive from 280 px phones to wide desktops, portrait and landscape.
 - Accessible, targeting WCAG 2.1 AA: full keyboard use (site circles and
   clusters are buttons), visible focus, labelled controls, errors in text,

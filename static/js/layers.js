@@ -161,8 +161,9 @@
   });
 
   // ---- Basemap ----------------------------------------------------------
-  // Standard (colour) by default, Dark in dark mode, until the user picks
-  // one; the pick is remembered.
+  // Standard (colour) in light mode, Dark in dark mode. A basemap picked in
+  // the Layers box is remembered until the theme is switched again: then
+  // the map follows the theme.
 
   const BASEMAP_KEY = "aidcm.basemap";
   function chosenBasemap() {
@@ -208,7 +209,12 @@
 
   showBasemap(chosenBasemap() || themeBasemap());
   document.addEventListener("aidc:themechange", () => {
-    if (!chosenBasemap()) showBasemap(themeBasemap());
+    try {
+      localStorage.removeItem(BASEMAP_KEY);
+    } catch {
+      /* private mode: nothing was stored */
+    }
+    showBasemap(themeBasemap());
   });
 
   /** "Circles sized by …": three nested reference circles, then the colour steps. */
