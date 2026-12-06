@@ -58,6 +58,9 @@ start_if_stopped() {
   id=$(az containerapp show -n "$1" -g "$RG" --query id -o tsv)
   if [ "$(az containerapp show -n "$1" -g "$RG" --query properties.runningStatus -o tsv)" = Stopped ]; then
     az rest --method post --url "https://management.azure.com$id/start?api-version=2024-03-01" -o none
+    # The start runs on after the request returns; changes made before it
+    # ends are refused (ContainerAppOperationInProgress).
+    until [ "$(az containerapp show -n "$1" -g "$RG" --query properties.provisioningState -o tsv)" != InProgress ]; do sleep 10; done
   fi
 }
 
