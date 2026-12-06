@@ -263,9 +263,11 @@ More: [area-polygon](docs/screenshots/ios/ios-area-polygon.png), [charts-owners]
 | Layer | Technology |
 |---|---|
 | Database | PostgreSQL 16 + PostGIS 3.4 (`postgis/postgis:16-3.4`), managed with pgAdmin 4 (`dpage/pgadmin4:9`) |
-| Back end | Python 3.12, Django 5.2 with GeoDjango, Django REST Framework, djangorestframework-gis, django-filter, drf-spectacular, gunicorn |
+| Back end | Python 3.12, Django 5.2 with GeoDjango, Django REST Framework, djangorestframework-gis, django-filter, drf-spectacular, django-cors-headers, gunicorn |
 | Front end | Bootstrap 5.3.8, Leaflet 1.9.4, Leaflet.markercluster 1.5.3, Leaflet.draw 1.0.4, Chart.js 4.5.1, plain JavaScript (no build step) |
+| Mobile | Apache Cordova 13 with cordova-ios 8 (iOS app, iOS 15+) and cordova-plugin-file (CSV in the Files app); the same scripts and libraries as the website, bundled in the app |
 | Map data | OpenStreetMap tiles, Natural Earth 1:50m country borders |
+| External APIs | XWeather (current weather, called by the server), Nominatim (geocoding the dataset once, during development) |
 | Deployment | Docker Compose: `web` (Django + gunicorn), `db` (PostGIS), `pgadmin`, `nginx` (reverse proxy) on two networks: `frontend` and the internal `backend` (database only reachable from `web` and `pgadmin`). Cloud: Azure Container Apps + Azure Database for PostgreSQL with PostGIS, live at https://nginx.bravecliff-50118da8.spaincentral.azurecontainerapps.io/ (see [deploy/azure/README.md](deploy/azure/README.md)) |
 | Testing | pytest, pytest-django, pytest-cov; Playwright + axe-core for browser and accessibility checks |
 
@@ -393,11 +395,10 @@ Three accounts and the Editor group are created on the first start by the
 Passwords are not stored in the repository. If `.env` is copied from
 `.env.example` without changes, all three passwords are `change-me`.
 The Azure deployment has the same three accounts, with its own passwords
-from `deploy/azure/azure.env` (not in the repository). Anyone can also sign
-up there for a read-only account.
+from `deploy/azure/azure.env` (not in the repository). Anyone can also
+create a read-only account at `/accounts/signup/`, locally or on Azure.
 To make another account an editor, add it to the Editor group in the
-Django admin. Anyone can
-also create a regular account at `/accounts/signup/`.
+Django admin.
 
 ## User guide
 
